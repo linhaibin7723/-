@@ -198,7 +198,7 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 #stage.fs .fsb{display:none}
 #stage.fs #fsTap{display:block;position:absolute;inset:0;z-index:3}
 #stage.fs #fsSub{display:block;position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:4;text-align:center;pointer-events:none;padding:0 4%}
-#fsSub span{display:table;margin:3px auto 0;max-width:92%;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:6px 14px;font-size:20px;line-height:1.4;text-shadow:0 1px 3px #000}
+#fsSub .e,#fsSub .z{display:table;margin:3px auto 0;max-width:92%;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:6px 14px;font-size:20px;line-height:1.4;text-shadow:0 1px 3px #000}
 #fsSub .z{font-size:16px;color:#ddd}
 #stage.fs #fsBar{display:flex;position:absolute;left:0;right:0;bottom:0;z-index:5;gap:10px;align-items:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.75));opacity:0;pointer-events:none;transition:opacity .2s;color:#fff}
 #stage.fs.bar #fsBar{opacity:1;pointer-events:auto}
@@ -208,6 +208,11 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 .fvc{background:#1e1e1e;border-radius:14px;padding:12px 14px;margin-bottom:10px}.fvc .e{font-size:17px;font-weight:600;color:#f1f1f1;line-height:1.4}.fvc .z{font-size:14px;color:#aaa;margin-top:4px}
 .fvc .m{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#aaa}.fvc .m span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fvc .m button{color:var(--acc);font-size:13px;padding:4px 8px}
 .vmore{text-align:center;color:var(--mut);font-size:13px;padding:14px 0 28px}
+#fsMode{display:none}
+#stage.fs #fsMode{display:block;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:16px;padding:6px 14px;font-size:14px}
+#fsSub .fsl{position:relative;display:table;margin:0 auto;padding-right:40px;pointer-events:auto}
+#fsSub .fsl span{pointer-events:auto}
+.fsv{position:absolute;right:0;top:2px;width:36px;height:36px;font-size:22px;color:var(--acc);background:none}
 </style>
 </head>
 <body>
@@ -245,7 +250,7 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
     <button class="ib" id="bVidFav" style="display:none" aria-label="收藏">☆</button>
   </header>
   <div id="stage"><video id="vp" class="vv hide" controls controlslist="nofullscreen" playsinline></video>
-  <div id="ytwrap" class="hide"><div id="ytp"></div></div><button class="fsb hide" id="fsBtn" aria-label="全屏">⛶</button><div id="fsTap"></div><div id="fsSub"></div><div id="fsBar"><button id="fsPlay"></button><input type="range" id="fsSeek" min="0" max="1000" value="0"><button id="fsX" aria-label="退出全屏">✕</button></div></div>
+  <div id="ytwrap" class="hide"><div id="ytp"></div></div><button class="fsb hide" id="fsBtn" aria-label="全屏">⛶</button><button id="fsMode"></button><div id="fsTap"></div><div id="fsSub"></div><div id="fsBar"><button id="fsPlay"></button><input type="range" id="fsSeek" min="0" max="1000" value="0"><button id="fsX" aria-label="退出全屏">✕</button></div></div>
   <div class="vb">
     <button class="tab" id="bHis">📚 语料库</button>
     <label class="tab">📁 本地视频<input type="file" id="vf" accept="video/*,.mp4,.mkv,.webm,.mov,.m4v,.avi" hidden></label>
@@ -1237,15 +1242,16 @@ function ytSplitLong(en,t,e){if(!smartOn)return ytSplitLong0(en,t,e);if(en.lengt
 function smartUi(){$("smartBtn").textContent="✂️ 智能分句："+(smartOn?"开":"关")}smartUi();
 $("smartBtn").onclick=function(){smartOn=!smartOn;try{localStorage.setItem("smartSplit",smartOn?"1":"0")}catch(e){}smartUi();toast(smartOn?"智能分句已开（对新识别的字幕生效）":"智能分句已关",2000)};
 var fsOn=false,fsT=null,fsSeeking=false;
-function fsShow(i){var c=i>=0?vsubs[i]:null,h="";if(c){if(subMode!=="zh"||!c.zh)h+='<span class="e">'+esc(c.en)+'</span>';if(subMode!=="en"&&c.zh)h+='<span class="z">'+esc(c.zh)+'</span>'}$("fsSub").innerHTML=h}
+var fsI=-2;
+function fsShow(i){fsI=i;var c=i>=0?vsubs[i]:null,h="";if(c){h='<div class="fsl" data-en="'+esc(c.en)+'" data-zh="'+esc(c.zh||"")+'" data-mid="">';if(subMode!=="zh"||!c.zh)h+='<span class="e">'+wordsHtml(c.en)+'</span>';if(subMode!=="en"&&c.zh)h+='<span class="z">'+esc(c.zh)+'</span>';h+='<button class="fsv">'+(isFav(c.en)?"★":"☆")+'</button></div>'}$("fsSub").innerHTML=h}
 function fsBarT(){var st=$("stage");st.classList.add("bar");clearTimeout(fsT);fsT=setTimeout(function(){st.classList.remove("bar")},3000)}
-function fsEnter(){if(src==="home")return;fsOn=true;var st=$("stage");st.classList.add("fs","bar");fsBarT();try{var p=(st.requestFullscreen||st.webkitRequestFullscreen||function(){}).call(st);if(p&&p.catch)p.catch(function(){})}catch(e){}try{screen.orientation.lock("landscape").catch(function(){})}catch(e){}fsShow(nowI);updCtl()}
+function fsEnter(){if(src==="home")return;fsOn=true;var st=$("stage");st.classList.add("fs","bar");fsBarT();try{var de=document.documentElement,p=(de.requestFullscreen||de.webkitRequestFullscreen||function(){}).call(de);if(p&&p.catch)p.catch(function(){})}catch(e){}try{screen.orientation.lock("landscape").catch(function(){})}catch(e){}fsShow(curIdx(pState().t));updCtl()}
 function fsExit(){fsOn=false;$("stage").classList.remove("fs","bar");try{if(document.fullscreenElement||document.webkitFullscreenElement){var p=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(p&&p.catch)p.catch(function(){})}}catch(e){}try{screen.orientation.unlock()}catch(e){}}
 $("fsBtn").onclick=fsEnter;$("fsX").onclick=fsExit;$("fsPlay").onclick=function(){pToggle();fsBarT()};
 $("fsTap").onclick=function(){var st=$("stage");if(st.classList.contains("bar")){st.classList.remove("bar");clearTimeout(fsT)}else fsBarT()};
 $("fsSeek").oninput=function(){fsSeeking=true;fsBarT()};$("fsSeek").onchange=function(){pSeek(this.value/1000*pState().d);fsSeeking=false};
 document.addEventListener("fullscreenchange",function(){if(!(document.fullscreenElement||document.webkitFullscreenElement)&&fsOn)fsExit()});
-var _sy=syncSubs;syncSubs=function(ct){_sy(ct);if(fsOn)fsShow(curIdx(ct))};
+var _sy=syncSubs;syncSubs=function(ct){_sy(ct);if(fsOn){var i=curIdx(ct);if(i!==fsI)fsShow(i)}};
 var _uc=updCtl;updCtl=function(){_uc();if(!fsOn)return;var st=pState();if(!fsSeeking&&st.d)$("fsSeek").value=Math.round(st.t/st.d*1000);$("fsPlay").innerHTML=st.p?ICON.pause:ICON.play};
 var _ss=setSrc;setSrc=function(m){if(m==="home"&&fsOn)fsExit();_ss(m);$("fsBtn").classList.toggle("hide",m==="home")};
 function favSrc(en){if(src==="home")return undefined;var c=null,i;for(i=0;i<vsubs.length;i++)if(vsubs[i].en===en){c=vsubs[i];break}if(!c)return undefined;if(src==="yt"&&currentYt)return {k:"yt",id:currentYt.id,title:currentYt.title,t:c.t};if(vFile)return {k:"local",key:"vcache_"+vFile.name+"_"+vFile.size,title:vFile.name,t:c.t};return undefined}
@@ -1254,6 +1260,11 @@ var _rh=renderHis;renderHis=function(){_rh();var h=favs.map(function(f,i){if(!f.
 function jumpFav(v){if(v.k==="yt"){ytLoad(v.id,v.title);var n=0,iv=setInterval(function(){n++;if(ytId!==v.id||n>60){clearInterval(iv);return}try{if(yt&&yt.getDuration&&yt.getDuration()>0){clearInterval(iv);seekTo(v.t)}}catch(x){}},500)}else{window.loadHis(v.key);var m=0,iv2=setInterval(function(){m++;var p=$("vp");if(m>60||src==="home"){clearInterval(iv2);return}if(p.src&&p.readyState>0){clearInterval(iv2);p.currentTime=Math.max(0,v.t-1)}},500);toast("本地视频需原文件仍在手机里",2500)}}
 $("vl").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".fvc button");if(b){var f=favs[+b.closest(".fvc").dataset.i];if(!f)return;var a=b.dataset.a;if(a==="say")say(f.en);else if(a==="rm"){favs.splice(favs.indexOf(f),1);sv("favs",favs);renderHis()}else if(a==="go")jumpFav(f.v);return}if(e.target.closest&&e.target.closest("#vretry"))feedMore()});
 $("vl").addEventListener("scroll",feedCheck,{passive:true});
+
+$("fsSub").addEventListener("click",function(e){var l=e.target.closest(".fsl");if(!l)return;var w=e.target.closest(".w");if(w){var ws=l.querySelectorAll(".e .w");try{if(pState().p)pToggle()}catch(x){}popup(l.dataset.en,l.dataset.zh,"",Array.prototype.indexOf.call(ws,w));return}if(e.target.closest(".fsv")){toggleFavRow(l);fsShow(fsI)}});
+$("fsMode").onclick=function(){$("cMode").click()};
+var _am=applyMode;applyMode=function(){_am();$("fsMode").textContent="🌐 "+$("cMode").textContent;if(fsOn)fsShow(fsI)};
+$("fsMode").textContent="🌐 "+$("cMode").textContent;
 updTp();render();
 </script>
 </body>
