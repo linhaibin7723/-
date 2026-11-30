@@ -215,6 +215,10 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 #vid.pm #stage.fs.rot{inset:auto;top:0;left:0;transform-origin:0 0}
 #fsSub .fsl span{pointer-events:auto}
 .fsv{position:absolute;right:0;top:2px;width:36px;height:36px;font-size:22px;color:var(--acc);background:none}
+#imgBtn{flex:none;width:40px;height:40px;font-size:22px;display:flex;align-items:center;justify-content:center}
+#imgPrev{display:flex;align-items:center;gap:10px;padding:6px 16px 0;color:var(--mut);font-size:13px;position:relative;z-index:5}
+#imgPrev.hide{display:none}#imgPrev img{height:56px;border-radius:10px}#imgPrev button{margin-left:auto;font-size:18px;padding:6px 10px}
+.uimg{display:block;max-width:180px;max-height:180px;border-radius:12px;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -227,7 +231,9 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 <div id="chat"></div>
 
 <div class="dock">
+  <div id="imgPrev" class="hide"></div>
   <div class="inp">
+    <button id="imgBtn" aria-label="发送图片">📷</button><input type="file" id="imgIn" accept="image/*" hidden>
     <textarea id="q" rows="1" placeholder="用中文问怎么说，或贴一句英文…"></textarea>
     <button id="send" aria-label="发送">➤</button>
   </div>
@@ -328,7 +334,7 @@ function S(en,zh,mid,o){
   o=o||{};
   var readHtml = '<div class="read-btn-row"><button class="read-btn" data-en="'+esc(en)+'">🔊 朗读</button></div>';
   var extraHtml = o.extra ? '<div class="extra-row">' + o.extra + '</div>' : '';
-  return '<div class="row"><div class="a1">'+(isFav(en)?'☆ 取消收藏':'★ 收藏')+'</div><div class="a2">'+(mid?'<button class="tb">💬<small>溯源</small></button>':'')+(o.del?'<button class="dl">🗑<small>删除</small></button>':'')+'</div><div class="s'+(zh?'':' nozh')+'" data-en="'+esc(en)+'" data-zh="'+esc(zh||"")+'" data-mid="'+esc(mid||"")+'"><div class="ai-avatar">🤖</div><div class="ai-card"><div class="tx"><div class="en">'+wordsHtml(en)+'</div>'+(zh?'<div class="divider"></div><div class="zh">'+esc(zh)+'</div>':'')+readHtml+extraHtml+'</div><span class="st">'+(isFav(en)?'★':'')+'</span></div></div></div>';
+  return '<div class="row"><div class="a1">'+(isFav(en)?'☆ 取消收藏':'★ 收藏')+'</div><div class="a2">'+(mid?'<button class="tb">💬<small>溯源</small></button>':(o.v?'<button class="tb">🎬<small>溯源</small></button>':''))+(o.del?'<button class="dl">🗑<small>删除</small></button>':'')+'</div><div class="s'+(zh?'':' nozh')+'" data-en="'+esc(en)+'" data-zh="'+esc(zh||"")+'" data-mid="'+esc(mid||"")+'"><div class="ai-avatar">🤖</div><div class="ai-card"><div class="tx"><div class="en">'+wordsHtml(en)+'</div>'+(zh?'<div class="divider"></div><div class="zh">'+esc(zh)+'</div>':'')+readHtml+extraHtml+'</div><span class="st">'+(isFav(en)?'★':'')+'</span></div></div></div>';
 }
 function wordsHtml(t){var out="",last=0,m,re=/[A-Za-z][A-Za-z'’\-]*/g;while((m=re.exec(t))){out+=esc(t.slice(last,m.index))+'<span class="w">'+esc(m[0])+'</span>';last=m.index+m[0].length}return out+esc(t.slice(last))}
 function pill(en,zh){if(/[\u4e00-\u9fff]/.test(en)||!/[A-Za-z]/.test(en))return esc(en);return '<span class="hl" data-en="'+esc(en)+'" data-zh="'+esc(zh||"")+'">'+esc(en)+'</span>'}
@@ -439,7 +445,7 @@ function render(){
   if(!msgs.length){
     h='<div class="hello"><h2>今天想学哪句？</h2>'+HELLO[mode]+'<div class="chips">'+(mode==="chat"?CTOPICS.map(function(t,i){return '<button class="chip tp" data-i="'+i+'">'+esc(t[0])+'</button>'}).join(""):SUGGS[mode].map(function(s){return '<button class="chip">'+s+'</button>'}).join(""))+'</div>'+(apiKey?'':'<div class="chips"><button class="chip kb" id="keyBtn">🔑 设置 API Key</button></div>')+'</div>'
   }else{
-    msgs.forEach(function(m){if(m.role==="s")h+='<div class="sys">—— 主题：'+esc(m.t)+' ——</div>';else if(m.role==="u")h+='<div class="u" data-mid="'+esc(m.id||"")+'">'+esc(m.t)+'</div>';else if(m.err)h+='<div class="a err">'+esc(m.err)+'</div>';else h+=aiHtml(m.d,m.mode||"say",m.id)});
+    msgs.forEach(function(m){if(m.role==="s")h+='<div class="sys">—— 主题：'+esc(m.t)+' ——</div>';else if(m.role==="u")h+='<div class="u" data-mid="'+esc(m.id||"")+'">'+(m.img?'<img class="uimg" src="'+m.img+'">':'')+esc(m.t)+'</div>';else if(m.err)h+='<div class="a err">'+esc(m.err)+'</div>';else h+=aiHtml(m.d,m.mode||"say",m.id)});
   }
   
 
@@ -551,7 +557,7 @@ $("mask").onclick=function(e){if(e.target===this){this.classList.add("hide");ren
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".pb,.fb"),s=t&&t.closest(".s");if(!s)return;var en=s.dataset.en,zh=s.dataset.zh;if(t.classList.contains("pb")){say(en);return}favs=isFav(en)?favs.filter(function(f){return f.en!==en}):[{en:en,zh:zh,mid:s.dataset.mid||""}].concat(favs);sv("favs",favs);Array.prototype.forEach.call(document.querySelectorAll(".s"),function(x){if(x.dataset.en===en){var b=x.querySelector(".fb");b.textContent=isFav(en)?"★":"☆";b.classList.toggle("on",isFav(en))}})});
 
 var tabNow="F",showZh=true;
-function list(){var a=tabNow==="F"?favs:hist;$("tF").className="tab"+(tabNow==="F"?" on":"");$("tR").className="tab"+(tabNow==="R"?" on":"");$("lst").innerHTML=a.length?a.map(function(x){return S(x.en,showZh?x.zh:"",x.mid,{del:true})}).join(""):'<div class="empty">'+(tabNow==="F"?"还没有收藏。点句子旁边的 ☆ 就能收藏。":"这里会显示你最近问过的句子。")+'</div>'}
+function list(){var a=tabNow==="F"?favs:hist;$("tF").className="tab"+(tabNow==="F"?" on":"");$("tR").className="tab"+(tabNow==="R"?" on":"");$("lst").innerHTML=a.length?a.map(function(x){return S(x.en,showZh?x.zh:"",x.mid,{del:true,v:x.v})}).join(""):'<div class="empty">'+(tabNow==="F"?"还没有收藏。点句子旁边的 ☆ 就能收藏。":"这里会显示你最近问过的句子。")+'</div>'}
 $("bCol").onclick=function(){$("col").classList.remove("hide");list();try{if(!localStorage.getItem("tipSw")){localStorage.setItem("tipSw","1");setTimeout(function(){toast("小提示：句子右滑收藏，左滑溯源/删除",3600)},400)}}catch(e){}};
 $("bBack").onclick=function(){stopLoop();$("col").classList.add("hide")};$("tF").onclick=function(){tabNow="F";list()};$("tR").onclick=function(){tabNow="R";list()};$("zhT").onclick=function(){showZh=!showZh;this.textContent=showZh?"隐藏中文":"显示中文";list()};
 $("loop").onclick=function(){if(looping){stopLoop();return}var a=tabNow==="F"?favs:hist;if(!a.length)return;looping=true;this.textContent="⏹ 停止";var i=0;(function next(){if(!looping)return;say(a[i%a.length].en,function(){i++;setTimeout(next,1200)})})()};
@@ -1261,7 +1267,7 @@ var _ss=setSrc;setSrc=function(m){if(m==="home"&&fsOn)fsExit();_ss(m);$("fsBtn")
 function favSrc(en){if(src==="home")return undefined;var c=null,i;for(i=0;i<vsubs.length;i++)if(vsubs[i].en===en){c=vsubs[i];break}if(!c)return undefined;if(src==="yt"&&currentYt)return {k:"yt",id:currentYt.id,title:currentYt.title,t:c.t};if(vFile)return {k:"local",key:"vcache_"+vFile.name+"_"+vFile.size,title:vFile.name,t:c.t};return undefined}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".fvb");if(!b)return;e.stopPropagation();e.preventDefault();toggleFavRow(b.closest(".row").querySelector(".s"))},true);
 var _rh=renderHis;renderHis=function(){_rh();var h=favs.map(function(f,i){if(!f.v)return"";return '<div class="fvc" data-i="'+i+'"><div class="e">'+esc(f.en)+'</div>'+(f.zh?'<div class="z">'+esc(f.zh)+'</div>':'')+'<div class="m"><span>'+(f.v.k==="yt"?"YouTube":"本地")+' · '+esc(f.v.title||"")+' · '+fmt2(f.v.t)+'</span><button data-a="say">🔊</button><button data-a="go">▶ 原视频</button><button data-a="rm">✕</button></div></div>'}).join("");if(!h)return;var l=$("vl"),em=l.querySelector(".empty");if(em)em.remove();l.insertAdjacentHTML("afterbegin",'<div class="zt" style="padding:10px 0">⭐ 收藏的句子</div>'+h)};
-function jumpFav(v){if(v.k==="yt"){ytLoad(v.id,v.title);var n=0,iv=setInterval(function(){n++;if(ytId!==v.id||n>60){clearInterval(iv);return}try{if(yt&&yt.getDuration&&yt.getDuration()>0){clearInterval(iv);seekTo(v.t)}}catch(x){}},500)}else{window.loadHis(v.key);var m=0,iv2=setInterval(function(){m++;var p=$("vp");if(m>60||src==="home"){clearInterval(iv2);return}if(p.src&&p.readyState>0){clearInterval(iv2);p.currentTime=Math.max(0,v.t-1)}},500);toast("本地视频需原文件仍在手机里",2500)}}
+function jumpFav(v){$("col").classList.add("hide");$("vid").classList.remove("hide");if(v.k==="yt"){ytLoad(v.id,v.title);var n=0,iv=setInterval(function(){n++;if(ytId!==v.id||n>60){clearInterval(iv);return}try{if(yt&&yt.getDuration&&yt.getDuration()>0){clearInterval(iv);seekTo(v.t)}}catch(x){}},500)}else{window.loadHis(v.key);var m=0,iv2=setInterval(function(){m++;var p=$("vp");if(m>60||src==="home"){clearInterval(iv2);return}if(p.src&&p.readyState>0){clearInterval(iv2);p.currentTime=Math.max(0,v.t-1)}},500);toast("本地视频需原文件仍在手机里",2500)}}
 $("vl").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".fvc button");if(b){var f=favs[+b.closest(".fvc").dataset.i];if(!f)return;var a=b.dataset.a;if(a==="say")say(f.en);else if(a==="rm"){favs.splice(favs.indexOf(f),1);sv("favs",favs);renderHis()}else if(a==="go")jumpFav(f.v);return}if(e.target.closest&&e.target.closest("#vretry"))feedMore()});
 $("vl").addEventListener("scroll",feedCheck,{passive:true});
 
@@ -1269,6 +1275,18 @@ $("fsSub").addEventListener("click",function(e){var l=e.target.closest(".fsl");i
 $("fsMode").onclick=function(){$("cMode").click()};
 var _am=applyMode;applyMode=function(){_am();$("fsMode").textContent="🌐 "+$("cMode").textContent;if(fsOn)fsShow(fsI)};
 $("fsMode").textContent="🌐 "+$("cMode").textContent;
+
+var _tr=trace;trace=function(mid,en){if(mid)return _tr(mid,en);var f=null;favs.forEach(function(x){if(!f&&x.en===en&&x.v)f=x});if(f)jumpFav(f.v);else toast("这句话没有保存来源（旧收藏没有记录）")};
+var P_IMG=BASE+`学生拍了一张照片，想知道照片里最主要的东西是什么、英文怎么说、怎么念。只认最主要的那一个东西；如果主要内容是文字，就读出那段文字。en 填它的英文名称（常用说法，带冠词，例如 a stapler），zh 填中文名称。note 用中文写：先一句话说这是什么、有什么用；再写“怎么念”：国际音标，加一句发音要点（重音在哪个音节、容易读错的音）。vocab 列 2-3 个相关的常用词，examples 给 2 个简单的口语例句，replies 填空数组。看不清或不确定时，en 填最可能的答案，并在 note 里说明不确定。格式：{"mine":null,"spell":null,"en":"英文名称","zh":"中文名称","note":"中文讲解","vocab":[{"w":"词","m":"中文意思"}],"examples":[{"en":"例句","zh":"中文翻译"}],"replies":[]}`;
+var pendingImg=null;
+function imgPrep(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){function mk(mx){var k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c}var c1=mk(1024),c2=mk(200);URL.revokeObjectURL(u);c1.toBlob(function(b){b?res({blob:b,thumb:c2.toDataURL("image/jpeg",.55)}):rej()},"image/jpeg",.85)};im.onerror=function(){rej()};im.src=u})}
+function showPrev(){var d=$("imgPrev");if(!pendingImg){d.classList.add("hide");d.innerHTML="";return}d.classList.remove("hide");d.innerHTML='<img src="'+pendingImg.thumb+'"><span>发送后，AI 告诉你这是什么、怎么念</span><button id="imgX" aria-label="移除图片">✕</button>';$("imgX").onclick=function(){pendingImg=null;showPrev()}}
+$("imgBtn").onclick=function(){if(!busy)$("imgIn").click()};
+$("imgIn").onchange=function(){var f=this.files&&this.files[0];this.value="";if(!f)return;imgPrep(f).then(function(r){pendingImg=r;showPrev()}).catch(function(){toast("这张图片读取失败，换一张试试",2200)})};
+function askImg(){if(busy||!pendingImg)return;var pi=pendingImg,q=$("q").value.trim();pendingImg=null;showPrev();$("q").value="";$("q").style.height="";var mid=String(Date.now());msgs.push({role:"u",t:q||"这是什么？怎么念？",mode:"img",id:mid,img:pi.thumb});busy=true;render();if(!sample){busy=false;msgs.push({role:"a",err:"当前环境无法使用 AI 功能。"});render();return}
+sample.json(P_IMG+(q?"\n\n学生补充说明："+q:""),{images:[pi.blob]}).then(function(r){msgs.push({role:"a",d:r,mode:"img",id:mid});if(r&&r.en){hist=hist.filter(function(x){return x.en!==r.en});hist.unshift({en:r.en,zh:r.zh||"",mid:mid});hist=hist.slice(0,50);sv("hist",hist);setTimeout(function(){say(r.en)},200)}}).catch(function(e){msgs.push({role:"a",err:e&&e.code==="not_granted"?"请先点右上角 ⚙️，填写 API Key。":"识别失败："+((e&&e.detail)||"请再试一次（需要支持看图的模型）")})}).then(function(){busy=false;var n=0,i;for(i=msgs.length-1;i>=0;i--){if(msgs[i].img){n++;if(n>20)delete msgs[i].img}}msgs=msgs.slice(-300);sv("msgs",msgs);render()})}
+var _ask=ask;ask=function(){if(pendingImg)askImg();else _ask()};
+$("send").onclick=function(){ask()};
 updTp();render();
 </script>
 </body>
