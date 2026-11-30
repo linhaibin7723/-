@@ -219,6 +219,11 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 #imgPrev{display:flex;align-items:center;gap:10px;padding:6px 16px 0;color:var(--mut);font-size:13px;position:relative;z-index:5}
 #imgPrev.hide{display:none}#imgPrev img{height:56px;border-radius:10px}#imgPrev button{margin-left:auto;font-size:18px;padding:6px 10px}
 .uimg{display:block;max-width:180px;max-height:180px;border-radius:12px;margin-bottom:6px}
+#imgMenu{display:flex;gap:10px;padding:6px 16px 0;position:relative;z-index:6}#imgMenu.hide{display:none}
+#imgMenu button{flex:1;padding:12px;border-radius:14px;background:var(--card,#fff);color:var(--acc);font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.il{margin:4px 0 0;padding-left:20px;font-size:15px;line-height:1.6}
+.vt2{width:100%;border-collapse:collapse;margin-top:4px;font-size:15px;border:1px solid rgba(140,140,150,.35);border-radius:10px;overflow:hidden}
+.vt2 th,.vt2 td{text-align:left;padding:8px 12px;border-bottom:1px solid rgba(140,140,150,.25)}.vt2 th{background:rgba(140,140,150,.12);font-weight:600}
 </style>
 </head>
 <body>
@@ -231,9 +236,10 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 <div id="chat"></div>
 
 <div class="dock">
+  <div id="imgMenu" class="hide"><button id="mCam">📷 拍照</button><button id="mPick">🖼 从相册选</button></div>
   <div id="imgPrev" class="hide"></div>
   <div class="inp">
-    <button id="imgBtn" aria-label="发送图片">📷</button><input type="file" id="imgIn" accept="image/*" hidden>
+    <button id="imgBtn" aria-label="发送图片">📷</button><input type="file" id="imgIn" accept="image/*" hidden><input type="file" id="imgCam" accept="image/*" capture="environment" hidden>
     <textarea id="q" rows="1" placeholder="用中文问怎么说，或贴一句英文…"></textarea>
     <button id="send" aria-label="发送">➤</button>
   </div>
@@ -1277,16 +1283,26 @@ var _am=applyMode;applyMode=function(){_am();$("fsMode").textContent="🌐 "+$("
 $("fsMode").textContent="🌐 "+$("cMode").textContent;
 
 var _tr=trace;trace=function(mid,en){if(mid)return _tr(mid,en);var f=null;favs.forEach(function(x){if(!f&&x.en===en&&x.v)f=x});if(f)jumpFav(f.v);else toast("这句话没有保存来源（旧收藏没有记录）")};
-var P_IMG=BASE+`学生拍了一张照片，想知道照片里最主要的东西是什么、英文怎么说、怎么念。只认最主要的那一个东西；如果主要内容是文字，就读出那段文字。en 填它的英文名称（常用说法，带冠词，例如 a stapler），zh 填中文名称。note 用中文写：先一句话说这是什么、有什么用；再写“怎么念”：国际音标，加一句发音要点（重音在哪个音节、容易读错的音）。vocab 列 2-3 个相关的常用词，examples 给 2 个简单的口语例句，replies 填空数组。看不清或不确定时，en 填最可能的答案，并在 note 里说明不确定。格式：{"mine":null,"spell":null,"en":"英文名称","zh":"中文名称","note":"中文讲解","vocab":[{"w":"词","m":"中文意思"}],"examples":[{"en":"例句","zh":"中文翻译"}],"replies":[]}`;
+var P_IMG=BASE+`学生拍了一张照片，想知道照片里最主要的东西是什么、英文怎么说、怎么念。【最重要】先仔细读出照片里所有能看清的文字：品牌名、产品名、规格、保质期等，再下结论。品牌名必须按包装上印的字原样拼写；看不清或不确定就填 null，并在 tip 里说明看不清，绝对不要编造品牌。如果主要内容是文字，就读出并翻译。只认最主要的那一个东西。格式（只返回 JSON）：{"mine":null,"spell":null,"en":"英文名称，有品牌就带上，例如 INDI Parsley Flakes","zh":"中文名称","brand":"品牌名或 null","text":"包装上读到的文字，原样抄写，没有填 null","ipa":"en 的国际音标","say":"怎么念的中文提示，一两句，说重音和容易读错的音","info":[{"k":"外观","v":"一句话"},{"k":"用途","v":"一句话"},{"k":"保存或注意","v":"一句话"}],"table":[{"zh":"中文词","en":"英文词"}],"tip":"一句中文小提示或不确定的说明"}。table 给 3-5 个相关的实用词汇。`;
 var pendingImg=null;
-function imgPrep(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){function mk(mx){var k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c}var c1=mk(1024),c2=mk(200);URL.revokeObjectURL(u);c1.toBlob(function(b){b?res({blob:b,thumb:c2.toDataURL("image/jpeg",.55)}):rej()},"image/jpeg",.85)};im.onerror=function(){rej()};im.src=u})}
+function imgPrep(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){function mk(mx){var k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c}var c1=mk(1600),c2=mk(200);URL.revokeObjectURL(u);c1.toBlob(function(b){b?res({blob:b,thumb:c2.toDataURL("image/jpeg",.55)}):rej()},"image/jpeg",.9)};im.onerror=function(){rej()};im.src=u})}
 function showPrev(){var d=$("imgPrev");if(!pendingImg){d.classList.add("hide");d.innerHTML="";return}d.classList.remove("hide");d.innerHTML='<img src="'+pendingImg.thumb+'"><span>发送后，AI 告诉你这是什么、怎么念</span><button id="imgX" aria-label="移除图片">✕</button>';$("imgX").onclick=function(){pendingImg=null;showPrev()}}
-$("imgBtn").onclick=function(){if(!busy)$("imgIn").click()};
-$("imgIn").onchange=function(){var f=this.files&&this.files[0];this.value="";if(!f)return;imgPrep(f).then(function(r){pendingImg=r;showPrev()}).catch(function(){toast("这张图片读取失败，换一张试试",2200)})};
+$("imgBtn").onclick=function(){if(!busy)$("imgMenu").classList.toggle("hide")};$("mCam").onclick=function(){$("imgMenu").classList.add("hide");$("imgCam").click()};$("mPick").onclick=function(){$("imgMenu").classList.add("hide");$("imgIn").click()};
+function imgPicked(){var f=this.files&&this.files[0];this.value="";if(!f)return;imgPrep(f).then(function(r){pendingImg=r;showPrev()}).catch(function(){toast("这张图片读取失败，换一张试试",2200)})}
+$("imgIn").onchange=imgPicked;$("imgCam").onchange=imgPicked;
 function askImg(){if(busy||!pendingImg)return;var pi=pendingImg,q=$("q").value.trim();pendingImg=null;showPrev();$("q").value="";$("q").style.height="";var mid=String(Date.now());msgs.push({role:"u",t:q||"这是什么？怎么念？",mode:"img",id:mid,img:pi.thumb});busy=true;render();if(!sample){busy=false;msgs.push({role:"a",err:"当前环境无法使用 AI 功能。"});render();return}
 sample.json(P_IMG+(q?"\n\n学生补充说明："+q:""),{images:[pi.blob]}).then(function(r){msgs.push({role:"a",d:r,mode:"img",id:mid});if(r&&r.en){hist=hist.filter(function(x){return x.en!==r.en});hist.unshift({en:r.en,zh:r.zh||"",mid:mid});hist=hist.slice(0,50);sv("hist",hist);setTimeout(function(){say(r.en)},200)}}).catch(function(e){msgs.push({role:"a",err:e&&e.code==="not_granted"?"请先点右上角 ⚙️，填写 API Key。":"识别失败："+((e&&e.detail)||"请再试一次（需要支持看图的模型）")})}).then(function(){busy=false;var n=0,i;for(i=msgs.length-1;i>=0;i--){if(msgs[i].img){n++;if(n>20)delete msgs[i].img}}msgs=msgs.slice(-300);sv("msgs",msgs);render()})}
 var _ask=ask;ask=function(){if(pendingImg)askImg();else _ask()};
 $("send").onclick=function(){ask()};
+
+function imgHtml(r,mid){var base=Object.assign({},r,{note:"",vocab:[],examples:[],replies:[],mine:null,spell:null}),h=_ah(base,"say",mid).replace(/<\/div>\s*$/,""),x="";
+if(r.brand||r.text)x+='<div class="lb">品牌 / 包装文字</div>'+(r.brand?'<p><b>'+esc(r.brand)+'</b></p>':'')+(r.text?'<p class="zt">'+esc(r.text)+'</p>':'');
+if(r.ipa||r.say)x+='<div class="lb">怎么念</div><p>'+pill(r.en,r.zh)+(r.ipa?' <span class="zt">'+esc(r.ipa)+'</span>':'')+'</p>'+(r.say?'<p class="zt">'+esc(r.say)+'</p>':'');
+if(Array.isArray(r.info)&&r.info.length)x+='<div class="lb">产品信息</div><ul class="il">'+r.info.filter(function(i){return i&&i.v}).map(function(i){return '<li><b>'+esc(i.k||"")+'：</b>'+esc(i.v)+'</li>'}).join("")+'</ul>';
+if(Array.isArray(r.table)&&r.table.length)x+='<div class="lb">词汇对照表</div><table class="vt2"><tr><th>中文</th><th>英文</th></tr>'+r.table.filter(function(i){return i&&i.en}).map(function(i){return '<tr><td>'+esc(i.zh||"")+'</td><td>'+pill(i.en,i.zh)+'</td></tr>'}).join("")+'</table>';
+if(r.tip)x+='<p class="zt">💡 '+esc(r.tip)+'</p>';
+return h+x+'</div>'}
+var _ah=aiHtml;aiHtml=function(r,md,mid){if(md==="img"&&r&&r.en)return imgHtml(r,mid);return _ah(r,md,mid)};
 updTp();render();
 </script>
 </body>
