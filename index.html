@@ -574,7 +574,7 @@ $("bCol").onclick=function(){$("col").classList.remove("hide");list();try{if(!lo
 $("bBack").onclick=function(){stopLoop();$("col").classList.add("hide")};$("tF").onclick=function(){tabNow="F";list()};$("tR").onclick=function(){tabNow="R";list()};$("zhT").onclick=function(){showZh=!showZh;this.textContent=showZh?"隐藏中文":"显示中文";list()};
 $("loop").onclick=function(){if(looping){stopLoop();return}var a=tabNow==="F"?favs:hist;if(!a.length)return;looping=true;this.textContent="⏹ 停止";var i=0;(function next(){if(!looping)return;say(a[i%a.length].en,function(){i++;setTimeout(next,1200)})})()};
 
-var deck=[],di=0,cur=null,shown=false,free=false,sessDone=0,NEWMAX=10,done=[];function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var deck=[],di=0,cur=null,shown=false,free=false,sessDone=0,NEWMAX=1e9,done=[];function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 var DAYS=[1,3,7,15,30],SRS={};try{SRS=JSON.parse(localStorage.getItem("srs2")||"{}")||{}}catch(e){SRS={}}
 function srsSave(){sv("srs2",SRS)}
 function dayAt(n){var t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+n);return t.getTime()}
