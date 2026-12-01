@@ -228,6 +228,8 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 .cwrap{position:relative}.pullh{position:absolute;top:8px;left:0;right:0;text-align:center;color:var(--mut);font-size:13px;opacity:0;pointer-events:none}
 .chint span{padding:8px 6px;cursor:pointer}
 .srsrow{display:flex;justify-content:space-between;gap:10px;width:100%;font-size:12px;color:var(--mut);margin-top:4px}
+#cwrap{touch-action:none}#cSay{color:#e5484d}
+.srsrow{flex-wrap:wrap;justify-content:center;gap:4px 14px}
 </style>
 </head>
 <body>
@@ -288,9 +290,9 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
 </div>
 <div class="ov hide" id="card">
   <header><button class="ib" id="cBack" aria-label="返回">←</button><b>抽卡</b><span class="ib"></span></header>
-  <div class="cwrap"><div class="pullh" id="pullH"></div><div class="cardbox" id="cbox"></div></div>
-  <div class="chint"><span id="cAgain">← 再来一次</span>　·　<span id="cGood">会了 →</span>　·　↓ 下拉跳过</div>
-  <div class="lp"><button class="g" id="cSay">🔊 再听一次</button><button class="g" id="spd2" style="flex:.6;white-space:nowrap;padding:11px 4px" aria-label="语速">1.0x</button><button id="cDrawNext">下一张 ➜</button></div>
+  <div class="cwrap" id="cwrap"><div class="cardbox" id="cbox"></div></div>
+  <div class="chint">上滑 = 会了，下一张　·　下滑 = 上一张</div>
+  <div class="lp"><button class="g" id="cSay">✕ 不会</button><button class="g" id="spd2" style="flex:.6;white-space:nowrap;padding:11px 4px" aria-label="语速">1.0x</button><button id="cDrawNext">下一张 ➜</button></div>
 </div>
 <div class="mask c hide" id="pmask"><div class="pop" id="pop"></div></div>
 <div class="mask hide" id="mask"><div class="sheet" id="sheet"></div></div>
@@ -572,26 +574,28 @@ $("bCol").onclick=function(){$("col").classList.remove("hide");list();try{if(!lo
 $("bBack").onclick=function(){stopLoop();$("col").classList.add("hide")};$("tF").onclick=function(){tabNow="F";list()};$("tR").onclick=function(){tabNow="R";list()};$("zhT").onclick=function(){showZh=!showZh;this.textContent=showZh?"隐藏中文":"显示中文";list()};
 $("loop").onclick=function(){if(looping){stopLoop();return}var a=tabNow==="F"?favs:hist;if(!a.length)return;looping=true;this.textContent="⏹ 停止";var i=0;(function next(){if(!looping)return;say(a[i%a.length].en,function(){i++;setTimeout(next,1200)})})()};
 
-var deck=[],di=0,cur=null,shown=false,free=false,sessDone=0,NEWMAX=10;function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-var INT=[5*6e4,30*6e4,12*36e5,864e5,2*864e5,4*864e5,7*864e5,15*864e5,30*864e5],SRS={};try{SRS=JSON.parse(localStorage.getItem("srs")||"{}")||{}}catch(e){SRS={}}
-function srsSave(){sv("srs",SRS)}
-function ivTxt(ms){var m=Math.max(1,Math.round(ms/6e4));if(m<60)return m+"分钟";var h=Math.round(m/60);if(h<24)return h+"小时";return Math.round(h/24)+"天"}
+var deck=[],di=0,cur=null,shown=false,free=false,sessDone=0,NEWMAX=10,done=[];function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var DAYS=[1,3,7,15,30],SRS={};try{SRS=JSON.parse(localStorage.getItem("srs2")||"{}")||{}}catch(e){SRS={}}
+function srsSave(){sv("srs2",SRS)}
+function dayAt(n){var t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+n);return t.getTime()}
+function dayTxt(n){return n<=1?"明天":n+"天后"}
+function dueTxt(d){return dayTxt(Math.round((d-dayAt(0))/864e5))}
 function srsCnt(){var now=Date.now(),d=0,n=0;favs.forEach(function(f){var r=SRS[f.en];if(!r)n++;else if(r.d<=now)d++});return {due:d,nw:Math.min(n,NEWMAX)}}
 function buildDeck(){var now=Date.now(),due=[],nw=[];favs.forEach(function(f){var r=SRS[f.en];if(!r)nw.push(f);else if(r.d<=now)due.push(f)});due.sort(function(a,b){return SRS[a.en].d-SRS[b.en].d});return due.concat(shuffle(nw).slice(0,NEWMAX))}
 function updDue(){var c=srsCnt(),n=c.due+c.nw;$("bCard").textContent="🎴 抽卡"+(n?" · 待学 "+n:"")}
-function cStage(){var r=cur&&SRS[cur.en];return !r?"🆕 新卡":(r.s>=INT.length?"🏆 已掌握":"第 "+(r.s+1)+" 次复习")}
-function showCard(){var h='<div class="cnt">'+(free?"自由抽卡":"还剩 "+(deck.length-di+1)+" 张")+' · '+cStage()+'</div><div class="en">'+esc(cur.en)+'</div>';if(shown){h+='<div class="zh">'+esc(cur.zh||"（没有中文）")+'</div>';if(!free){var r=SRS[cur.en]||{s:0};h+='<div class="srsrow"><span>← 不会：'+ivTxt(INT[0])+'后再见</span><span>会了 →：'+ivTxt(INT[Math.min(r.s,INT.length-1)])+'后再见</span></div>'}}else h+='<div class="hint">点一下卡片查看中文</div>';$("cbox").innerHTML=h}
-function grade(pass){if(!cur)return;if(!free){var now=Date.now(),r=SRS[cur.en]||{s:0,r:0,f:0};if(pass){r.d=now+INT[Math.min(r.s,INT.length-1)];r.s++}else{r.s=0;r.f=(r.f||0)+1;r.d=now+INT[0]}r.r=(r.r||0)+1;r.t=now;SRS[cur.en]=r;srsSave();sessDone++}if(!pass)deck.push(cur)}
-function cDone(){cur=null;var now=Date.now(),nx=0;Object.keys(SRS).forEach(function(k){var d=SRS[k].d;if(d>now&&(!nx||d<nx))nx=d});$("cbox").innerHTML='<div style="font-size:44px">🎉</div><div class="en" style="font-size:22px;margin-top:10px">'+(sessDone?"本轮完成，复习了 "+sessDone+" 张":"现在没有要复习的卡片")+'</div><div class="zh" style="border:0;padding-top:6px;text-align:center">'+(nx?"下一次复习："+ivTxt(nx-now)+"后":"多收藏几句，就有新卡片了")+'</div><button id="cFree" style="margin-top:14px;padding:11px 22px;border-radius:12px;background:var(--acc);color:var(--accfg);font-weight:600">自由抽卡（不计入复习）</button>';$("cFree").onclick=function(){free=true;deck=shuffle(favs);di=0;draw()};updDue()}
-function draw(){if(!favs.length){cur=null;$("cbox").innerHTML='<div class="empty" style="margin:0">还没有收藏。<br>先收藏几句再来抽卡。</div>';return}if(di>=deck.length){if(free){deck=shuffle(favs);di=0;if(deck.length>1&&cur&&deck[0].en===cur.en)deck.push(deck.shift())}else{cDone();return}}cur=deck[di++];shown=false;showCard();cAnim("in");say(cur.en)}
-function cFly(kind){var b=$("cbox"),tf=kind==="pass"?"translateX(500px)":kind==="again"?"translateX(-500px)":"translateY(420px)";b.style.transition="transform .18s,opacity .18s";b.style.transform=tf;b.style.opacity="0";setTimeout(function(){if(kind!=="skip")grade(kind==="pass");b.style.transition="none";b.style.transform="";b.style.opacity="";updDue();draw()},180)}
+function cStage(){var r=cur&&SRS[cur.en];return !r?"🆕 新卡":(r.s>=DAYS.length?"🏆 已掌握":"第 "+(r.s+1)+" 次复习")}
+function showCard(){var h='<div class="cnt">'+(free?"自由抽卡":"还剩 "+(deck.length-di+1)+" 张")+' · '+cStage()+'</div><div class="en">'+esc(cur.en)+'</div>';if(shown){h+='<div class="zh">'+esc(cur.zh||"（没有中文）")+'</div>';if(!free){var r=SRS[cur.en]||{s:0};h+='<div class="srsrow"><span>不会 → '+dayTxt(1)+'再见</span><span>会了 → '+dayTxt(DAYS[Math.min(r.s,DAYS.length-1)])+'再见</span></div>'}}else h+='<div class="hint">点句子听发音 · 点这里看中文</div>';$("cbox").innerHTML=h}
+function grade(pass){if(!cur)return;var idx=di-1,rec=done[idx];if(!rec){rec=done[idx]={};if(!free)sessDone++}if(!free){var k=cur.en;if("prev" in rec){if(rec.prev)SRS[k]=JSON.parse(rec.prev);else delete SRS[k]}else rec.prev=SRS[k]?JSON.stringify(SRS[k]):null;var r=SRS[k]?JSON.parse(JSON.stringify(SRS[k])):{s:0,r:0,f:0};if(pass){r.d=dayAt(DAYS[Math.min(r.s,DAYS.length-1)]);r.s++}else{r.s=0;r.f=(r.f||0)+1;r.d=dayAt(1)}r.r=(r.r||0)+1;r.t=Date.now();SRS[k]=r;srsSave()}if(!pass&&!rec.rq){rec.rq=true;deck.push(cur)}}
+function cDone(){cur=null;var now=Date.now(),nx=0;Object.keys(SRS).forEach(function(k){var d=SRS[k].d;if(d>now&&(!nx||d<nx))nx=d});$("cbox").innerHTML='<div style="font-size:44px">🎉</div><div class="en" style="font-size:22px;margin-top:10px">'+(sessDone?"本轮完成，复习了 "+sessDone+" 张":"现在没有要复习的卡片")+'</div><div class="zh" style="border:0;padding-top:6px;text-align:center">'+(nx?"下一次复习："+dueTxt(nx):"多收藏几句，就有新卡片了")+'</div><button id="cFree" style="margin-top:14px;padding:11px 22px;border-radius:12px;background:var(--acc);color:var(--accfg);font-weight:600">自由抽卡（不计入复习）</button>';$("cFree").onclick=function(){free=true;deck=shuffle(favs);done=[];di=0;draw()};updDue()}
+function draw(){if(!favs.length){cur=null;$("cbox").innerHTML='<div class="empty" style="margin:0">还没有收藏。<br>先收藏几句再来抽卡。</div>';return}if(di>=deck.length){if(free){deck=shuffle(favs);done=[];di=0;if(deck.length>1&&cur&&deck[0].en===cur.en)deck.push(deck.shift())}else{cDone();return}}cur=deck[di++];shown=false;showCard();cAnim("in");say(cur.en)}
+function cFly(kind){var b=$("cbox"),up=kind!=="prev";b.style.transition="transform .2s,opacity .2s";b.style.transform="translateY("+(up?"-":"")+"110%)";b.style.opacity="0";setTimeout(function(){if(kind==="pass"||kind==="again")grade(kind==="pass");else if(kind==="prev"){if(cur){di=Math.max(0,di-2)}else di=Math.max(0,deck.length-1)}b.style.transition="none";b.style.transform="";b.style.opacity="";updDue();draw()},200)}
 
 
-$("cbox").onclick=function(){if(!cur||shown||Date.now()-(+this.dataset.swiped||0)<400)return;shown=true;cAnim("flip");setTimeout(showCard,230)};$("cDrawNext").onclick=draw;$("cSay").onclick=function(){if(cur)say(cur.en)};$("cAgain").onclick=function(){if(cur)cFly("again")};$("cGood").onclick=function(){if(cur)cFly("pass")};$("bCard").onclick=function(){stopLoop();free=false;sessDone=0;deck=buildDeck();di=0;cur=null;$("card").classList.remove("hide");draw()};$("cBack").onclick=function(){stopLoop();$("card").classList.add("hide");updDue()};updDue();
-var cs=null;$("cbox").addEventListener("touchstart",function(e){var t=e.touches[0];cs={x:t.clientX,y:t.clientY,dx:0,dy:0,m:""}},{passive:true});
-$("cbox").addEventListener("touchmove",function(e){if(!cs||!cur)return;var t=e.touches[0],dx=t.clientX-cs.x,dy=t.clientY-cs.y;if(!cs.m){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5)cs.m="h";else if(dy>12&&dy>Math.abs(dx)*1.5)cs.m="v";else return}this.style.transition="none";if(cs.m==="h"){cs.dx=dx;this.style.transform="translateX("+dx+"px) rotate("+dx/25+"deg)"}else{cs.dy=Math.max(0,dy);this.style.transform="translateY("+Math.min(cs.dy*.6,150)+"px)";var p=$("pullH");p.style.opacity=Math.min(1,cs.dy/70);p.textContent=cs.dy>90?"松手，抽下一张":"继续下拉…"}},{passive:true});
-function cEnd(){if(!cs)return;var c=cs,b=$("cbox");cs=null;$("pullH").style.opacity=0;if(!c.m)return;b.dataset.swiped=Date.now();if(c.m==="h"&&Math.abs(c.dx)>90)cFly(c.dx>0?"pass":"again");else if(c.m==="v"&&c.dy>90)cFly("skip");else{b.style.transition="transform .2s";b.style.transform=""}}
-$("cbox").addEventListener("touchend",cEnd);$("cbox").addEventListener("touchcancel",cEnd);
+$("cbox").onclick=function(e){if(!cur||Date.now()-(+this.dataset.swiped||0)<400)return;if(e.target.closest&&e.target.closest(".en")){say(cur.en);return}if(!shown){shown=true;cAnim("flip");setTimeout(showCard,230)}};$("cDrawNext").onclick=function(){if(cur)cFly("pass");else draw()};$("cSay").onclick=function(){if(cur)cFly("again")};$("bCard").onclick=function(){stopLoop();free=false;sessDone=0;deck=buildDeck();done=[];di=0;cur=null;$("card").classList.remove("hide");draw()};$("cBack").onclick=function(){stopLoop();$("card").classList.add("hide");updDue()};updDue();
+var cs=null,cw=$("cwrap");cw.addEventListener("touchstart",function(e){var t=e.touches[0];cs={x:t.clientX,y:t.clientY,dy:0,m:false}},{passive:true});
+cw.addEventListener("touchmove",function(e){if(!cs)return;var t=e.touches[0],dx=t.clientX-cs.x,dy=t.clientY-cs.y,b=$("cbox");if(!cs.m){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.2)cs.m=true;else return}cs.dy=dy;b.style.transition="none";b.style.transform="translateY("+dy*.85+"px)";b.style.opacity=String(Math.max(.35,1-Math.abs(dy)/420))},{passive:true});
+function cEnd(){if(!cs)return;var c=cs,b=$("cbox");cs=null;if(!c.m)return;b.dataset.swiped=Date.now();if(c.dy<-80&&cur)cFly("pass");else if(c.dy>80&&(cur?di>=2:deck.length>0))cFly("prev");else{b.style.transition="transform .2s,opacity .2s";b.style.transform="";b.style.opacity=""}}
+cw.addEventListener("touchend",cEnd);cw.addEventListener("touchcancel",cEnd);
 function cAnim(c){var b=$("cbox");b.classList.remove("in","flip");void b.offsetWidth;b.classList.add(c);setTimeout(function(){b.classList.remove(c)},600)}
 var COLSPD=[0.6,0.8,1,1.25,1.5],colMul=1;try{var cm0=parseFloat(localStorage.getItem("colSpd"));if(cm0>0)colMul=cm0}catch(e){}
 function colOn(){return !$("col").classList.contains("hide")||!$("card").classList.contains("hide")}
