@@ -1364,19 +1364,16 @@ function bgSilent(){var n=8000,b=new ArrayBuffer(44+n),v=new DataView(b),i;funct
 function bgKeep(on){try{if(on){if(!bgAud){bgAud=new Audio(bgSilent());bgAud.loop=true}var p=bgAud.play();if(p&&p.catch)p.catch(function(){});if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:"口语句库",artist:"收藏的句子 · 后台播放"});navigator.mediaSession.setActionHandler("pause",bgStop);navigator.mediaSession.setActionHandler("stop",bgStop)}}else if(bgAud)bgAud.pause()}catch(e){}}
 function webSayLang(txt,lang,cb){try{var u=new SpeechSynthesisUtterance(txt);u.lang=lang;u.rate=1;u.onend=u.onerror=function(){cb()};speechSynthesis.speak(u)}catch(e){cb()}}
 function speakZh(txt,cb){var T=TTSN();if(T){T.speak({text:txt,lang:"zh-CN",rate:1,pitch:1,volume:1}).then(cb).catch(function(){webSayLang(txt,"zh-CN",cb)})}else webSayLang(txt,"zh-CN",cb)}
-function bgSt(n,m,k){var e=$("bgSt");e.classList.remove("hide");e.textContent="🎧 第 "+n+" / "+m+" 句 · "+(k<3?"英文第 "+(k+1)+" 遍":"中文释义")}
+function bgSt(n,m,lb){var e=$("bgSt");e.classList.remove("hide");e.textContent="🎧 第 "+n+" / "+m+" 句 · "+lb}
 function bgStop(){bgOn=false;bgId++;stopLoop();bgKeep(false);$("bgPlay").textContent="🎧 后台播放：英文 3 遍 + 中文 1 遍";$("bgSt").classList.add("hide")}
 var bgNoQueue=false;
 function bgList(){return favs.filter(function(f){return f.en})}
-function bgChain(a,id,i){var k=0;(function next(){if(!bgOn||id!==bgId)return;var f=a[i%a.length],adv=function(ms){if(!bgOn||id!==bgId)return;setTimeout(next,ms)};if(k<4)bgSt(i%a.length+1,a.length,k);
-if(k<3){k++;bgInt=true;try{_say(f.en,function(){adv(900)})}finally{bgInt=false}}
-else if(k===3){k=4;if(f.zh)speakZh(f.zh,function(){adv(1500)});else adv(0)}
-else{k=0;i++;next()}})()}
+function bgChain(a,id,i){var k=0,LB={e:"英文",z:"中文释义",s:"英文最后一遍"};(function next(){if(!bgOn||id!==bgId)return;var f=a[i%a.length],adv=function(ms){if(!bgOn||id!==bgId)return;setTimeout(next,ms)},seq=f.zh?["e","e","z","s"]:["e","e","s"],st=seq[k];if(!st){k=0;i++;next();return}bgSt(i%a.length+1,a.length,LB[st]);k++;if(st==="z")speakZh(f.zh,function(){adv(1000)});else{bgInt=true;try{_say(f.en,function(){adv(1200)})}finally{bgInt=false}}})()}
 function bgFallback(a,id,ix){bgNoQueue=true;try{var T=TTSN();if(T)T.stop()}catch(e){}toast("已切换到兼容模式（锁屏后可能会暂停）",3000);setTimeout(function(){if(bgOn&&id===bgId)bgChain(a,id,ix)},300)}
-function bgRound(a,id){var T=TTSN(),items=[],n=a.length,broken=false,t0=Date.now();a.forEach(function(f,ix){for(var r=0;r<3;r++)items.push({t:f.en,en:1,ix:ix,k:r});if(f.zh)items.push({t:f.zh,en:0,ix:ix,k:3})});var total=items.length;
-items.forEach(function(it,j){var o=it.en?{text:it.t,lang:"en-US",rate:effRate(),pitch:pitch,volume:1,queueStrategy:1}:{text:it.t,lang:"zh-CN",rate:1,pitch:1,volume:1,queueStrategy:1};if(it.en&&voice&&voice.idx!=null)o.voice=voice.idx;
-T.speak(o).then(function(){if(!bgOn||id!==bgId||broken)return;bgSt(it.ix+1,n,it.k);if(j===total-1){if(Date.now()-t0<total*300){bgFallback(a,id,0);return}var b=bgList();if(b.length)bgRound(b,id)}}).catch(function(){if(!bgOn||id!==bgId||broken)return;broken=true;bgFallback(a,id,it.ix)})})}
-function bgStart(){var a=bgList();if(!a.length){toast("还没有收藏的句子",2000);return}stopLoop();bgOn=true;var id=++bgId;$("bgPlay").textContent="⏹ 停止后台播放";bgKeep(true);bgSt(1,a.length,0);if(TTSN()&&!bgNoQueue)bgRound(a,id);else bgChain(a,id,0)}
+function bgRound(a,id){var T=TTSN(),items=[],n=a.length,broken=false,t0=Date.now();a.forEach(function(f,ix){items.push({t:f.en,en:1,ix:ix,lb:"英文第 1 遍"},{t:f.en,en:1,ix:ix,lb:"英文第 2 遍"});if(f.zh)items.push({t:f.zh,en:0,ix:ix,lb:"中文释义"});items.push({t:f.en,en:1,ix:ix,lb:"英文第 3 遍（慢速）",slow:1})});var total=items.length;
+items.forEach(function(it,j){var o=it.en?{text:it.t,lang:"en-US",rate:effRate()*(it.slow?.85:1),pitch:pitch,volume:1,queueStrategy:1}:{text:it.t,lang:"zh-CN",rate:1,pitch:1,volume:1,queueStrategy:1};if(it.en&&voice&&voice.idx!=null)o.voice=voice.idx;
+T.speak(o).then(function(){if(!bgOn||id!==bgId||broken)return;bgSt(it.ix+1,n,it.lb);if(j===total-1){if(Date.now()-t0<total*300){bgFallback(a,id,0);return}var b=bgList();if(b.length)bgRound(b,id)}}).catch(function(){if(!bgOn||id!==bgId||broken)return;broken=true;bgFallback(a,id,it.ix)})})}
+function bgStart(){var a=bgList();if(!a.length){toast("还没有收藏的句子",2000);return}stopLoop();bgOn=true;var id=++bgId;$("bgPlay").textContent="⏹ 停止后台播放";bgKeep(true);bgSt(1,a.length,"准备中");if(TTSN()&&!bgNoQueue)bgRound(a,id);else bgChain(a,id,0)}
 $("bgPlay").onclick=function(){if(bgOn)bgStop();else bgStart()};
 updTp();render();
 </script>
