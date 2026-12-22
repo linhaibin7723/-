@@ -263,7 +263,7 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
   <div class="tabs"><button class="tab on" id="tF">收藏</button><button class="tab" id="tR">最近</button><button class="spd" id="spd1" aria-label="语速">1.0x</button></div>
   <div id="lst"></div>
   <div class="lp"><button id="loop">🔁 循环播放</button><button class="g" id="zhT">隐藏中文</button><button class="g" id="bCard">🎴 抽卡</button></div>
-  <div class="lp"><button class="g" id="bgPlay" style="flex:1">🎧 后台播放：英文 3 遍 + 中文 1 遍</button></div><div id="bgSt" class="bgst hide"></div>
+  <div class="lp"><button class="g" id="bgPlay" style="flex:1">🎧 后台播放：英文、英文、中文、英文（慢）</button></div><div id="bgSt" class="bgst hide"></div>
 </div>
 <div class="ov hide" id="vid">
   <header>
@@ -1365,7 +1365,7 @@ function bgKeep(on){try{if(on){if(!bgAud){bgAud=new Audio(bgSilent());bgAud.loop
 function webSayLang(txt,lang,cb){try{var u=new SpeechSynthesisUtterance(txt);u.lang=lang;u.rate=1;u.onend=u.onerror=function(){cb()};speechSynthesis.speak(u)}catch(e){cb()}}
 function speakZh(txt,cb){var T=TTSN();if(T){T.speak({text:txt,lang:"zh-CN",rate:1,pitch:1,volume:1}).then(cb).catch(function(){webSayLang(txt,"zh-CN",cb)})}else webSayLang(txt,"zh-CN",cb)}
 function bgSt(n,m,lb){var e=$("bgSt");e.classList.remove("hide");e.textContent="🎧 第 "+n+" / "+m+" 句 · "+lb}
-function bgStop(){bgOn=false;bgId++;stopLoop();bgKeep(false);$("bgPlay").textContent="🎧 后台播放：英文 3 遍 + 中文 1 遍";$("bgSt").classList.add("hide")}
+function bgStop(){bgOn=false;bgId++;stopLoop();bgKeep(false);var T=TTSN();if(T){var kill=function(){try{T.stop()}catch(e){}try{var p=T.speak({text:" ",lang:"en-US",rate:2,volume:0,queueStrategy:0});if(p&&p.catch)p.catch(function(){})}catch(e){}};kill();setTimeout(function(){if(!bgOn)kill()},400);setTimeout(function(){if(!bgOn){try{T.stop()}catch(e){}}},1500)}try{speechSynthesis.cancel()}catch(e){}$("bgPlay").textContent="🎧 后台播放：英文、英文、中文、英文（慢）";$("bgSt").classList.add("hide");toast("已停止后台播放",1500)}
 var bgNoQueue=false;
 function bgList(){return favs.filter(function(f){return f.en})}
 function bgChain(a,id,i){var k=0,LB={e:"英文",z:"中文释义",s:"英文最后一遍"};(function next(){if(!bgOn||id!==bgId)return;var f=a[i%a.length],adv=function(ms){if(!bgOn||id!==bgId)return;setTimeout(next,ms)},seq=f.zh?["e","e","z","s"]:["e","e","s"],st=seq[k];if(!st){k=0;i++;next();return}bgSt(i%a.length+1,a.length,LB[st]);k++;if(st==="z")speakZh(f.zh,function(){adv(1000)});else{bgInt=true;try{_say(f.en,function(){adv(1200)})}finally{bgInt=false}}})()}
