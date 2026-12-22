@@ -263,7 +263,7 @@ textarea{border:.5px solid var(--bd);border-radius:24px;padding:12px 18px;min-he
   <div class="tabs"><button class="tab on" id="tF">收藏</button><button class="tab" id="tR">最近</button><button class="spd" id="spd1" aria-label="语速">1.0x</button></div>
   <div id="lst"></div>
   <div class="lp"><button id="loop">🔁 循环播放</button><button class="g" id="zhT">隐藏中文</button><button class="g" id="bCard">🎴 抽卡</button></div>
-  <div class="lp"><button class="g" id="bgPlay" style="flex:1">🎧 后台播放：英文、英文、中文、英文（慢）</button></div><div id="bgSt" class="bgst hide"></div>
+  <div class="lp"><button class="g" id="bgPlay" style="flex:1">🎧 后台播放：英文、英文、中文、英文（慢）</button><button class="g" id="bgSpd">🐢 0.8x</button></div><div id="bgSt" class="bgst hide"></div>
 </div>
 <div class="ov hide" id="vid">
   <header>
@@ -1362,8 +1362,8 @@ var bgOn=false,bgId=0,bgInt=false,bgAud=null;
 var _say=say;say=function(t,d){if(bgOn&&!bgInt)bgStop();_say(t,d)};
 function bgSilent(){var n=8000,b=new ArrayBuffer(44+n),v=new DataView(b),i;function w(o,s){for(var k=0;k<s.length;k++)v.setUint8(o+k,s.charCodeAt(k))}w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);for(i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
 function bgKeep(on){try{if(on){if(!bgAud){bgAud=new Audio(bgSilent());bgAud.loop=true}var p=bgAud.play();if(p&&p.catch)p.catch(function(){});if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:"口语句库",artist:"收藏的句子 · 后台播放"});navigator.mediaSession.setActionHandler("pause",bgStop);navigator.mediaSession.setActionHandler("stop",bgStop)}}else if(bgAud)bgAud.pause()}catch(e){}}
-function webSayLang(txt,lang,cb){try{var u=new SpeechSynthesisUtterance(txt);u.lang=lang;u.rate=1;u.onend=u.onerror=function(){cb()};speechSynthesis.speak(u)}catch(e){cb()}}
-function speakZh(txt,cb){var T=TTSN();if(T){T.speak({text:txt,lang:"zh-CN",rate:1,pitch:1,volume:1}).then(cb).catch(function(){webSayLang(txt,"zh-CN",cb)})}else webSayLang(txt,"zh-CN",cb)}
+function webSayLang(txt,lang,cb){try{var u=new SpeechSynthesisUtterance(txt);u.lang=lang;u.rate=zhR();u.onend=u.onerror=function(){cb()};speechSynthesis.speak(u)}catch(e){cb()}}
+function speakZh(txt,cb){var T=TTSN();if(T){T.speak({text:txt,lang:"zh-CN",rate:zhR(),pitch:1,volume:1}).then(cb).catch(function(){webSayLang(txt,"zh-CN",cb)})}else webSayLang(txt,"zh-CN",cb)}
 function bgSt(n,m,lb){var e=$("bgSt");e.classList.remove("hide");e.textContent="🎧 第 "+n+" / "+m+" 句 · "+lb}
 function bgStop(){bgOn=false;bgId++;stopLoop();bgKeep(false);var T=TTSN();if(T){var kill=function(){try{T.stop()}catch(e){}try{var p=T.speak({text:" ",lang:"en-US",rate:2,volume:0,queueStrategy:0});if(p&&p.catch)p.catch(function(){})}catch(e){}};kill();setTimeout(function(){if(!bgOn)kill()},400);setTimeout(function(){if(!bgOn){try{T.stop()}catch(e){}}},1500)}try{speechSynthesis.cancel()}catch(e){}$("bgPlay").textContent="🎧 后台播放：英文、英文、中文、英文（慢）";$("bgSt").classList.add("hide");toast("已停止后台播放",1500)}
 var bgNoQueue=false;
@@ -1371,10 +1371,16 @@ function bgList(){return favs.filter(function(f){return f.en})}
 function bgChain(a,id,i){var k=0,LB={e:"英文",z:"中文释义",s:"英文最后一遍"};(function next(){if(!bgOn||id!==bgId)return;var f=a[i%a.length],adv=function(ms){if(!bgOn||id!==bgId)return;setTimeout(next,ms)},seq=f.zh?["e","e","z","s"]:["e","e","s"],st=seq[k];if(!st){k=0;i++;next();return}bgSt(i%a.length+1,a.length,LB[st]);k++;if(st==="z")speakZh(f.zh,function(){adv(1000)});else{bgInt=true;try{_say(f.en,function(){adv(1200)})}finally{bgInt=false}}})()}
 function bgFallback(a,id,ix){bgNoQueue=true;try{var T=TTSN();if(T)T.stop()}catch(e){}toast("已切换到兼容模式（锁屏后可能会暂停）",3000);setTimeout(function(){if(bgOn&&id===bgId)bgChain(a,id,ix)},300)}
 function bgRound(a,id){var T=TTSN(),items=[],n=a.length,broken=false,t0=Date.now();a.forEach(function(f,ix){items.push({t:f.en,en:1,ix:ix,lb:"英文第 1 遍"},{t:f.en,en:1,ix:ix,lb:"英文第 2 遍"});if(f.zh)items.push({t:f.zh,en:0,ix:ix,lb:"中文释义"});items.push({t:f.en,en:1,ix:ix,lb:"英文第 3 遍（慢速）",slow:1})});var total=items.length;
-items.forEach(function(it,j){var o=it.en?{text:it.t,lang:"en-US",rate:effRate()*(it.slow?.85:1),pitch:pitch,volume:1,queueStrategy:1}:{text:it.t,lang:"zh-CN",rate:1,pitch:1,volume:1,queueStrategy:1};if(it.en&&voice&&voice.idx!=null)o.voice=voice.idx;
+items.forEach(function(it,j){var o=it.en?{text:it.t,lang:"en-US",rate:bgRate*(it.slow?.85:1),pitch:pitch,volume:1,queueStrategy:1}:{text:it.t,lang:"zh-CN",rate:zhR(),pitch:1,volume:1,queueStrategy:1};if(it.en&&voice&&voice.idx!=null)o.voice=voice.idx;
 T.speak(o).then(function(){if(!bgOn||id!==bgId||broken)return;bgSt(it.ix+1,n,it.lb);if(j===total-1){if(Date.now()-t0<total*300){bgFallback(a,id,0);return}var b=bgList();if(b.length)bgRound(b,id)}}).catch(function(){if(!bgOn||id!==bgId||broken)return;broken=true;bgFallback(a,id,it.ix)})})}
 function bgStart(){var a=bgList();if(!a.length){toast("还没有收藏的句子",2000);return}stopLoop();bgOn=true;var id=++bgId;$("bgPlay").textContent="⏹ 停止后台播放";bgKeep(true);bgSt(1,a.length,"准备中");if(TTSN()&&!bgNoQueue)bgRound(a,id);else bgChain(a,id,0)}
 $("bgPlay").onclick=function(){if(bgOn)bgStop();else bgStart()};
+
+var bgRate=0.8;try{var _v=parseFloat(localStorage.getItem("bgRate"));if(_v>=0.4&&_v<=1.2)bgRate=_v}catch(e){}
+function zhR(){return Math.min(1,bgRate+0.1)}
+var _er=effRate;effRate=function(){return bgOn?bgRate:_er()};
+function bgSpdUi(){$("bgSpd").textContent="🐢 "+bgRate.toFixed(1)+"x"}bgSpdUi();
+$("bgSpd").onclick=function(){var L=[0.6,0.7,0.8,0.9,1.0],i=0,k;for(k=0;k<L.length;k++)if(Math.abs(L[k]-bgRate)<0.05)i=k;bgRate=L[(i+1)%L.length];try{localStorage.setItem("bgRate",String(bgRate))}catch(e){}bgSpdUi();if(bgOn){bgStop();setTimeout(bgStart,700)}else toast("后台播放速度 "+bgRate.toFixed(1)+"x",1200)};
 updTp();render();
 </script>
 </body>
