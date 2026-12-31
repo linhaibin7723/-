@@ -345,6 +345,25 @@ header b small{display:block;font-size:9px;letter-spacing:.3em;font-weight:500;c
 #vl .vc .th{position:relative;width:168px;flex:none}#vl .vc img{border:0;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block}
 #vl .vc .th i{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font:600 11px/1 system-ui;padding:3px 6px;border-radius:6px}
 #vl .vc .vt b{font-size:15px;font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#vl .vc .vt span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+/* ===== 收藏夹（参考图） ===== */
+.read-btn-row,.read-btn{display:none!important}
+#col .tabs,#col .lp,#col header>span.ib{display:none}
+#col header{display:flex;align-items:center}#col header b{position:static;transform:none;flex:1;text-align:center;font-size:18px;letter-spacing:0;cursor:pointer}
+#col header button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;color:var(--fg);flex:none}#col header svg,#fabBar svg,#fabAdd svg,#fSearch svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#col header .sp42{width:42px;flex:none}
+#fSearch{display:flex;align-items:center;gap:10px;margin:4px 12px 8px;padding:0 14px;height:46px;border-radius:14px;background:var(--card);color:var(--mut)}#fSearch input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--fg);font-size:15px}
+#lst{padding-bottom:110px}
+#lst .row{margin:0;background:none;border:0;box-shadow:none}
+#lst .s{display:flex;align-items:center;gap:12px;padding:15px 14px;background:var(--bg)}
+#lst .s::before{content:"❝";color:var(--acc);font-size:20px;width:22px;flex:none;align-self:center}
+#lst .ai-avatar,#lst .divider,#lst .st,#lst .extra-row{display:none}
+#lst .ai-card{flex:1;min-width:0;background:none;border:0;box-shadow:none;padding:0;margin:0;border-radius:0}#lst .ai-card::after{display:none}
+#lst .en{font-family:inherit;font-size:16.5px;font-weight:500;line-height:1.4;padding:0;margin:0}#lst .en .w{border:0}
+#lst .zh{font-size:13.5px;margin:2px 0 0;padding:0;color:var(--mut)}
+#lst .lk{width:36px;height:36px;flex:none;color:var(--mut);display:flex;align-items:center;justify-content:center}#lst .lk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#col{position:fixed}#fabAdd,#fabBar{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);color:var(--fg);z-index:5}
+#fabAdd{left:14px;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#fabBar{right:14px;display:flex;align-items:center;gap:4px;padding:5px;border-radius:30px}#fabBar button{height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:24px;color:var(--fg);font-size:14px}#fabBar button.on,#fbRead{background:var(--hl)}#fbRead{padding:0 16px}#fabBar button.on{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -407,8 +426,8 @@ header b small{display:block;font-size:9px;letter-spacing:.3em;font-weight:500;c
 <div class="ov hide" id="card">
   <header><button class="ib" id="cBack" aria-label="返回">←</button><b>抽卡</b><span class="ib"></span></header>
   <div class="cwrap" id="cwrap"><div class="cardbox" id="cbox"></div></div>
-  <div class="chint">上滑 = 会了，下一张　·　下滑 = 上一张</div>
-  <div class="lp"><button class="g" id="cSay">✕ 不会</button><button class="g" id="spd2" style="flex:.6;white-space:nowrap;padding:11px 4px" aria-label="语速">1.0x</button><button id="cDrawNext">下一张 ➜</button></div>
+  <div class="chint">← 左滑 不会　·　右滑 会了 →</div>
+  <div class="lp"><button class="g" id="cSay">✕ 不会</button><button class="g" id="spd2" style="flex:.6;white-space:nowrap;padding:11px 4px" aria-label="语速">1.0x</button><button id="cDrawNext">✓ 会了</button></div>
 </div>
 <div class="mask c hide" id="pmask"><div class="pop" id="pop"></div></div>
 <div class="mask hide" id="mask"><div class="sheet" id="sheet"></div></div>
@@ -716,21 +735,22 @@ function srsSave(){sv("srs2",SRS)}
 function dayAt(n){var t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+n);return t.getTime()}
 function dayTxt(n){return n<=1?"明天":n+"天后"}
 function dueTxt(d){return dayTxt(Math.round((d-dayAt(0))/864e5))}
-function srsCnt(){var now=Date.now(),d=0,n=0;favs.forEach(function(f){var r=SRS[f.en];if(!r)n++;else if(r.d<=now)d++});return {due:d,nw:Math.min(n,NEWMAX)}}
-function buildDeck(){var now=Date.now(),due=[],nw=[];favs.forEach(function(f){var r=SRS[f.en];if(!r)nw.push(f);else if(r.d<=now)due.push(f)});due.sort(function(a,b){return SRS[a.en].d-SRS[b.en].d});return due.concat(shuffle(nw).slice(0,NEWMAX))}
+function srsCnt(){var now=Date.now(),d=0,n=0;favs.forEach(function(f){var r=SRS[f.en];if(!r)n++;else if(r.s<3&&r.d<=now)d++});return {due:d,nw:Math.min(n,NEWMAX)}}
+function buildDeck(){var now=Date.now(),due=[],nw=[];favs.forEach(function(f){var r=SRS[f.en];if(!r)nw.push(f);else if(r.s<3&&r.d<=now)due.push(f)});return shuffle(due.concat(nw.slice(0,NEWMAX)))}
 function updDue(){var c=srsCnt(),n=c.due+c.nw;$("bCard").textContent="🎴 抽卡"+(n?" · 待学 "+n:"")}
-function cStage(){var r=cur&&SRS[cur.en];return !r?"🆕 新卡":(r.s>=DAYS.length?"🏆 已掌握":"第 "+(r.s+1)+" 次复习")}
-function showCard(){var h='<div class="cnt">'+(free?"自由抽卡":"还剩 "+(deck.length-di+1)+" 张")+' · '+cStage()+'</div><div class="en">'+esc(cur.en)+'</div>';if(shown){h+='<div class="zh">'+esc(cur.zh||"（没有中文）")+'</div>';if(!free){var r=SRS[cur.en]||{s:0};h+='<div class="srsrow"><span>不会 → '+dayTxt(1)+'再见</span><span>会了 → '+dayTxt(DAYS[Math.min(r.s,DAYS.length-1)])+'再见</span></div>'}}else h+='<div class="hint">点句子听发音 · 点这里看中文</div>';$("cbox").innerHTML=h}
+function alive(){return favs.filter(function(f){var r=SRS[f.en];return !r||r.s<3})}
+function cStage(){var r=cur&&SRS[cur.en];return !r?"🆕 新卡":"已会 "+r.s+" / 3 次"}
+function showCard(){var h='<div class="cnt">'+(free?"自由抽卡":"还剩 "+(deck.length-di+1)+" 张")+' · '+cStage()+'</div><div class="en">'+esc(cur.en)+'</div>';if(shown){h+='<div class="zh">'+esc(cur.zh||"（没有中文）")+'</div>';if(!free){var r=SRS[cur.en]||{s:0};h+='<div class="srsrow"><span>不会 → '+dayTxt(1)+'再见</span><span>会了 → '+(r.s>=2?"不再出现":dayTxt(DAYS[Math.min(r.s,DAYS.length-1)])+"再见")+'</span></div>'}}else h+='<div class="hint">点句子听发音 · 点这里看中文</div>';$("cbox").innerHTML=h}
 function grade(pass){if(!cur)return;var idx=di-1,rec=done[idx];if(!rec){rec=done[idx]={};if(!free)sessDone++}if(!free){var k=cur.en;if("prev" in rec){if(rec.prev)SRS[k]=JSON.parse(rec.prev);else delete SRS[k]}else rec.prev=SRS[k]?JSON.stringify(SRS[k]):null;var r=SRS[k]?JSON.parse(JSON.stringify(SRS[k])):{s:0,r:0,f:0};if(pass){r.d=dayAt(DAYS[Math.min(r.s,DAYS.length-1)]);r.s++}else{r.s=0;r.f=(r.f||0)+1;r.d=dayAt(1)}r.r=(r.r||0)+1;r.t=Date.now();SRS[k]=r;srsSave()}if(!pass&&!rec.rq){rec.rq=true;deck.push(cur)}}
-function cDone(){cur=null;var now=Date.now(),nx=0;Object.keys(SRS).forEach(function(k){var d=SRS[k].d;if(d>now&&(!nx||d<nx))nx=d});$("cbox").innerHTML='<div style="font-size:44px">🎉</div><div class="en" style="font-size:22px;margin-top:10px">'+(sessDone?"本轮完成，复习了 "+sessDone+" 张":"现在没有要复习的卡片")+'</div><div class="zh" style="border:0;padding-top:6px;text-align:center">'+(nx?"下一次复习："+dueTxt(nx):"多收藏几句，就有新卡片了")+'</div><button id="cFree" style="margin-top:14px;padding:11px 22px;border-radius:12px;background:var(--acc);color:var(--accfg);font-weight:600">自由抽卡（不计入复习）</button>';$("cFree").onclick=function(){free=true;deck=shuffle(favs);done=[];di=0;draw()};updDue()}
-function draw(){if(!favs.length){cur=null;$("cbox").innerHTML='<div class="empty" style="margin:0">还没有收藏。<br>先收藏几句再来抽卡。</div>';return}if(di>=deck.length){if(free){deck=shuffle(favs);done=[];di=0;if(deck.length>1&&cur&&deck[0].en===cur.en)deck.push(deck.shift())}else{cDone();return}}cur=deck[di++];shown=false;showCard();cAnim("in");say(cur.en)}
-function cFly(kind){var b=$("cbox"),up=kind!=="prev";b.style.transition="transform .2s,opacity .2s";b.style.transform="translateY("+(up?"-":"")+"110%)";b.style.opacity="0";setTimeout(function(){if(kind==="pass"||kind==="again")grade(kind==="pass");else if(kind==="prev"){if(cur){di=Math.max(0,di-2)}else di=Math.max(0,deck.length-1)}b.style.transition="none";b.style.transform="";b.style.opacity="";updDue();draw()},200)}
+function cDone(){cur=null;var now=Date.now(),nx=0;Object.keys(SRS).forEach(function(k){var d=SRS[k].d;if(d>now&&(!nx||d<nx))nx=d});$("cbox").innerHTML='<div style="font-size:44px">🎉</div><div class="en" style="font-size:22px;margin-top:10px">'+(sessDone?"本轮完成，复习了 "+sessDone+" 张":"现在没有要复习的卡片")+'</div><div class="zh" style="border:0;padding-top:6px;text-align:center">'+(nx?"下一次复习："+dueTxt(nx):"多收藏几句，就有新卡片了")+'</div><button id="cFree" style="margin-top:14px;padding:11px 22px;border-radius:12px;background:var(--acc);color:var(--accfg);font-weight:600">自由抽卡（不计入复习）</button>';$("cFree").onclick=function(){free=true;deck=shuffle(alive());done=[];di=0;draw()};updDue()}
+function draw(){if(!favs.length){cur=null;$("cbox").innerHTML='<div class="empty" style="margin:0">还没有收藏。<br>先收藏几句再来抽卡。</div>';return}if(di>=deck.length){if(free&&alive().length){deck=shuffle(alive());done=[];di=0;if(deck.length>1&&cur&&deck[0].en===cur.en)deck.push(deck.shift())}else{cDone();return}}cur=deck[di++];shown=false;showCard();cAnim("in");say(cur.en)}
+function cFly(kind){var b=$("cbox"),up=kind!=="prev";b.style.transition="transform .2s,opacity .2s";b.style.transform="translateX("+(kind==="again"?"-":"")+"120%)";b.style.opacity="0";setTimeout(function(){if(kind==="pass"||kind==="again")grade(kind==="pass");else if(kind==="prev"){if(cur){di=Math.max(0,di-2)}else di=Math.max(0,deck.length-1)}b.style.transition="none";b.style.transform="";b.style.opacity="";updDue();draw()},200)}
 
 
 $("cbox").onclick=function(e){if(!cur||Date.now()-(+this.dataset.swiped||0)<400)return;if(e.target.closest&&e.target.closest(".en")){say(cur.en);return}if(!shown){shown=true;cAnim("flip");setTimeout(showCard,230)}};$("cDrawNext").onclick=function(){if(cur)cFly("pass");else draw()};$("cSay").onclick=function(){if(cur)cFly("again")};$("bCard").onclick=function(){stopLoop();free=false;sessDone=0;deck=buildDeck();done=[];di=0;cur=null;$("card").classList.remove("hide");draw()};$("cBack").onclick=function(){stopLoop();$("card").classList.add("hide");updDue()};updDue();
 var cs=null,cw=$("cwrap");cw.addEventListener("touchstart",function(e){var t=e.touches[0];cs={x:t.clientX,y:t.clientY,dy:0,m:false}},{passive:true});
-cw.addEventListener("touchmove",function(e){if(!cs)return;var t=e.touches[0],dx=t.clientX-cs.x,dy=t.clientY-cs.y,b=$("cbox");if(!cs.m){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.2)cs.m=true;else return}cs.dy=dy;b.style.transition="none";b.style.transform="translateY("+dy*.85+"px)";b.style.opacity=String(Math.max(.35,1-Math.abs(dy)/420))},{passive:true});
-function cEnd(){if(!cs)return;var c=cs,b=$("cbox");cs=null;if(!c.m)return;b.dataset.swiped=Date.now();if(c.dy<-80&&cur)cFly("pass");else if(c.dy>80&&(cur?di>=2:deck.length>0))cFly("prev");else{b.style.transition="transform .2s,opacity .2s";b.style.transform="";b.style.opacity=""}}
+cw.addEventListener("touchmove",function(e){if(!cs)return;var t=e.touches[0],dx=t.clientX-cs.x,dy=t.clientY-cs.y,b=$("cbox");if(!cs.m){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2)cs.m=true;else return}cs.dx=dx;b.style.transition="none";b.style.transform="translateX("+dx+"px) rotate("+dx/28+"deg)";b.style.borderColor=dx>40?"var(--acc)":dx<-40?"#e5484d":""},{passive:true});
+function cEnd(){if(!cs)return;var c=cs,b=$("cbox");cs=null;b.style.borderColor="";if(!c.m)return;b.dataset.swiped=Date.now();if(c.dx>80&&cur)cFly("pass");else if(c.dx<-80&&cur)cFly("again");else{b.style.transition="transform .2s";b.style.transform=""}}
 cw.addEventListener("touchend",cEnd);cw.addEventListener("touchcancel",cEnd);
 function cAnim(c){var b=$("cbox");b.classList.remove("in","flip");void b.offsetWidth;b.classList.add(c);setTimeout(function(){b.classList.remove(c)},600)}
 var COLSPD=[0.6,0.8,1,1.25,1.5],colMul=1;try{var cm0=parseFloat(localStorage.getItem("colSpd"));if(cm0>0)colMul=cm0}catch(e){}
@@ -1538,7 +1558,7 @@ $("vhAv").onclick=function(){$("bSet").click()};$("vhHis").onclick=function(){$(
 $("vhAdd").onclick=function(){$("vmenu").innerHTML='<div class="vmgrab"></div>'+vmRow("v_loc","本地视频","")+vmRow("v_sub","导入字幕文件","");$("vmask").classList.remove("hide")};
 $("vhSch").onclick=function(){$("vid").classList.toggle("srch");if($("vid").classList.contains("srch"))$("yurl").focus()};
 })();
-var P_SAY2,P_MEAN2,OC_FMT='\n\n【输出格式：忽略上面的 JSON 格式，改用下面这个。只返回 JSON，每个字段都要简短，整个 JSON 控制在 500 个汉字以内。】{"en":"主要说法（口语）","zh":"这句的中文意思","alts":[{"en":"另一种说法","tag":"更随意"}],"analysis":["句式：…（文中的英文片段用 [[ ]] 括起来）","语气：…","注意：…"],"vocab":[{"w":"单词","ipa":"/音标/","pos":"词性","m":"中文意思","ex":"含该词的英文例句","exzh":"例句中文"}],"more":[{"en":"相关的地道表达","zh":"中文（使用场合）"}],"quiz":{"q":"练习题（用中文出题，让学生翻译成英文）","a":"参考答案","tip":"补充说明"}}。alts 最多 2 个，analysis 最多 3 条，vocab 最多 2 个，more 最多 4 个，tag 写“更随意”“更正式”“更礼貌”之一。意思必须和学生原话完全一致。';
+var P_SAY2,P_MEAN2,OC_FMT='\n\n【输出格式：忽略上面的 JSON 格式，改用下面这个。只返回 JSON，每个字段都要简短，整个 JSON 控制在 500 个汉字以内。】{"en":"主要说法（口语）","zh":"这句的中文意思","alts":[{"en":"另一种说法","tag":"更随意"}],"analysis":["句式：…（文中的英文片段用 [[ ]] 括起来）","语气：…","注意：…"],"vocab":[{"w":"单词","ipa":"/音标/","pos":"词性","m":"中文意思","ex":"含该词的英文例句","exzh":"例句中文"}],"more":[{"en":"相关的地道表达","zh":"中文（使用场合）"}],"quiz":{"q":"请用英语说：“一个新的中文句子”","a":"这个新句子的英文","tip":"补充说明"}}。quiz 必须是本句的扩展：沿用同一个句型或关键词，换成新的场景或内容（例如本句是“圣诞节有什么计划”，就考“周末有什么计划”）。quiz 的中文句子不能和学生原话相同，a 也不能和 en 相同。alts 最多 2 个，analysis 最多 3 条，vocab 最多 2 个，more 最多 4 个，tag 写“更随意”“更正式”“更礼貌”之一。意思必须和学生原话完全一致。';
 P_SAY2=P_SAY+OC_FMT;P_MEAN2=P_MEAN+OC_FMT+'学生输入的是英文：en 填学生的英文原句，zh 填它的中文意思，其余照常。';
 function oct(t){return String(t==null?"":t).split(/\[\[(.+?)\]\]/g).map(function(p,i){return i%2?pill(p,""):esc(p)}).join("")}
 function ocHtml(r,mid){var h='<div class="a oc" data-mid="'+esc(mid||"")+'"><div class="oc-note">本回答由 AI 生成，内容仅供参考，请仔细甄别。</div><div class="oc-main">'+pill(r.en,r.zh);
@@ -1554,6 +1574,26 @@ document.addEventListener("click",function(e){var v=e.target.closest&&e.target.c
 (function(){var x0,y0,ok=false;function busyUi(){return["col","vid","card","mask","pmask","vmask"].some(function(id){var e=$(id);return e&&!e.classList.contains("hide")})}
 document.addEventListener("touchstart",function(e){var t=e.touches[0];x0=t.clientX;y0=t.clientY;ok=!busyUi()&&!e.target.closest("textarea,input,.mpills,.u,.oc-ans")},{passive:true});
 document.addEventListener("touchend",function(e){if(!ok)return;ok=false;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(dx<-90&&Math.abs(dx)>Math.abs(dy)*2&&!busyUi())$("bVid").click()},{passive:true})})();
+/* ===== 收藏夹界面 ===== */
+(function(){var ic=function(d){return '<svg viewBox="0 0 24 24">'+d+'</svg>'},col=$("col"),hd=col.querySelector("header"),t=hd.querySelector("b"),q="",sh=0;
+var gear=document.createElement("button");gear.id="fGear";gear.innerHTML=ic(MI.m_set);hd.insertBefore(gear,t);gear.onclick=function(){$("bSet").click()};
+hd.insertAdjacentHTML("beforeend",'<span class="sp42"></span><button id="fPlay" aria-label="连续播放">'+ic('<path d="M8 5v14l11-7z"/>')+'</button>');
+col.insertBefore(Object.assign(document.createElement("div"),{id:"fSearch",innerHTML:ic('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>')+'<input id="fq" placeholder="搜索"><button id="fZh" aria-label="显示或隐藏中文">'+ic('<path d="M4 7h11M4 12h11M4 17h11M19 7v.1M19 12v.1M19 17v.1"/>')+'</button>'}),$("lst"));
+col.insertAdjacentHTML("beforeend",'<button id="fabAdd" aria-label="添加句子">'+ic('<path d="M12 5v14M5 12h14"/>')+'</button><div id="fabBar"><button id="fbBg" aria-label="后台播放">'+ic('<path d="M3 18V7M3 13h18v5M11 13V9h7a3 3 0 0 1 3 3v1"/><circle cx="7" cy="10" r="1.6"/>')+'</button><button id="fbCard" aria-label="抽卡">'+ic('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>')+'</button><button id="fbRead">'+ic('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M17 6a5 5 0 0 1 0 6"/>')+'跟读</button></div>');
+var LINK=ic('<path d="M10 17H7a5 5 0 0 1 0-10h3M14 7h3a5 5 0 0 1 0 10h-3M8 12h8"/>');
+function deco(){t.textContent=(tabNow==="F"?"默认收藏夹":"最近")+" ⌄";[].forEach.call($("lst").querySelectorAll(".row"),function(r){var s=r.querySelector(".s");if(!s)return;var en=s.dataset.en||"";r.style.display=!q||(en+" "+(s.dataset.zh||"")).toLowerCase().indexOf(q)>=0?"":"none";var has=s.dataset.mid||favs.some(function(f){return f.en===en&&f.v});if(has&&!s.querySelector(".lk"))s.insertAdjacentHTML("beforeend",'<button class="lk" aria-label="溯源">'+LINK+'</button>')})}
+var _ls=list;list=function(){_ls();deco()};
+$("fq").oninput=function(){q=this.value.trim().toLowerCase();deco()};$("fZh").onclick=function(){$("zhT").click()};
+$("lst").addEventListener("click",function(e){var s=e.target.closest(".s");if(!s)return;e.stopPropagation();if(e.target.closest(".lk"))trace(s.dataset.mid,s.dataset.en);else say(s.dataset.en)},true);
+function stopSh(){if(sh){sh=0;stopLoop();$("fbRead").classList.remove("on")}}
+var sq=0;function shadow(i,id){if(id!==sh||!favs.length)return;var f=favs[i%favs.length];say(f.en,function(){setTimeout(function(){shadow(i+1,id)},1200+f.en.split(" ").length*450)})}
+$("fbRead").onclick=function(){if(sh){stopSh();return}if(!favs.length){toast("还没有收藏的句子",1800);return}stopLoop();sh=++sq;this.classList.add("on");toast("跟读：听完一句，跟着读一遍",1800);shadow(0,sh)};
+$("fPlay").onclick=function(){stopSh();$("loop").click()};$("fbBg").onclick=function(){stopSh();$("bgPlay").click()};$("fbCard").onclick=function(){stopSh();$("bCard").click()};
+$("fabAdd").onclick=function(){stopSh();$("bBack").click();$("q").focus()};
+var _bk=$("bBack").onclick;$("bBack").onclick=function(){stopSh();_bk.apply(this,arguments)};
+t.onclick=function(){$("vmenu").innerHTML='<div class="vmgrab"></div>'+vmRow("m_col","默认收藏夹","")+vmRow("m_new","最近","")+vmRow("src","朗读语速",$("spd1").textContent)+vmRow("aud","后台播放速度",$("bgSpd").textContent);var a=$("vmenu").querySelectorAll(".vmr");["f_F","f_R","f_S","f_B"].forEach(function(k,i){a[i].dataset.k=k});$("vmask").classList.remove("hide")};
+var _o=$("vmenu").onclick;$("vmenu").onclick=function(e){var r=e.target.closest(".vmr"),k=r&&r.dataset.k;if(k&&k.indexOf("f_")===0){vmClose();if(k==="f_F")$("tF").click();else if(k==="f_R")$("tR").click();else $(k==="f_S"?"spd1":"bgSpd").click();return}_o.call(this,e)};
+})();
 updTp();render();
 </script>
 </body>
