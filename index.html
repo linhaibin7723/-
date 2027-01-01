@@ -364,6 +364,7 @@ header b small{display:block;font-size:9px;letter-spacing:.3em;font-weight:500;c
 #col{position:fixed}#fabAdd,#fabBar{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);color:var(--fg);z-index:5}
 #fabAdd{left:14px;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 #fabBar{right:14px;display:flex;align-items:center;gap:4px;padding:5px;border-radius:30px}#fabBar button{height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:24px;color:var(--fg);font-size:14px}#fabBar button.on,#fbRead{background:var(--hl)}#fbRead{padding:0 16px}#fabBar button.on{color:var(--acc)}
+.oc .who{display:inline-block;min-width:32px;margin-right:6px;font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1463,9 +1464,13 @@ var _am=applyMode;applyMode=function(){_am();$("fsMode").textContent="🌐 "+$("
 $("fsMode").textContent="🌐 "+$("cMode").textContent;
 
 var _tr=trace;trace=function(mid,en){if(mid)return _tr(mid,en);var f=null;favs.forEach(function(x){if(!f&&x.en===en&&x.v)f=x});if(f)jumpFav(f.v);else toast("这句话没有保存来源（旧收藏没有记录）")};
-var P_IMG=BASE+`学生拍了一张照片，想知道照片里最主要的东西是什么、英文怎么说、怎么念。【最重要】先仔细读出照片里所有能看清的文字：品牌名、产品名、规格、保质期等，再下结论。品牌名必须按包装上印的字原样拼写；看不清或不确定就填 null，并在 tip 里说明看不清，绝对不要编造品牌。如果主要内容是文字，就读出并翻译。只认最主要的那一个东西。格式（只返回 JSON）：{"mine":null,"spell":null,"en":"英文名称，有品牌就带上，例如 INDI Parsley Flakes","zh":"中文名称","brand":"品牌名或 null","text":"包装上读到的文字，原样抄写，没有填 null","ipa":"en 的国际音标","say":"怎么念的中文提示，一两句，说重音和容易读错的音","info":[{"k":"外观","v":"一句话"},{"k":"用途","v":"一句话"},{"k":"保存或注意","v":"一句话"}],"table":[{"zh":"中文词","en":"英文词"}],"tip":"一句中文小提示或不确定的说明"}。table 给 3-4 个相关的实用词汇。回答要简短：每个字段只写一句话，整个 JSON 控制在 400 个汉字以内。`;
+var P_IMG=BASE+`学生发来一张图片，想知道里面有什么、英文是什么、怎么念。先判断图片类型，再逐条列出：
+1. 聊天界面截图（type="chat"）：按从上到下的顺序，把聊天气泡里的每一条英文消息单独列为一项，en 逐字照抄原文（不改错、不合并、不遗漏），who 填“对方”或“我”（一般左侧气泡是对方，右侧是我），zh 是中文翻译。忽略时间、状态栏、按钮等界面文字。
+2. 以文字为主的图片，如菜单、标牌、包装、文档（type="text"）：把看到的英文逐行列出，en 照抄原文，zh 翻译；如果图里是中文，en 给出对应的英文说法。
+3. 实物照片（type="object"）：列出画面里主要的东西，最多 5 个，en 填英文名称（有品牌就带上，看不清的品牌不要编造），ipa 填音标，zh 填中文名。
+看不清的内容写进 tip，不要猜。只返回 JSON，en 字段放最前面：{"en":"聊天时填对方最后一条英文，否则填最主要那一项的英文","zh":"它的中文","type":"chat 或 text 或 object","items":[{"who":"","en":"","ipa":"","zh":""}],"tip":""}。聊天和文字类 ipa 留空，items 最多 20 条，翻译要简短。`;
 var pendingImg=null;
-function imgPrep(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){function mk(mx){var k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c}var c1=mk(1600),c2=mk(200);URL.revokeObjectURL(u);c1.toBlob(function(b){b?res({blob:b,thumb:c2.toDataURL("image/jpeg",.55)}):rej()},"image/jpeg",.9)};im.onerror=function(){rej()};im.src=u})}
+function imgPrep(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){function mk(mx){var k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c}var c1=mk(2200),c2=mk(200);URL.revokeObjectURL(u);c1.toBlob(function(b){b?res({blob:b,thumb:c2.toDataURL("image/jpeg",.55)}):rej()},"image/jpeg",.9)};im.onerror=function(){rej()};im.src=u})}
 function showPrev(){var d=$("imgPrev");if(!pendingImg){d.classList.add("hide");d.innerHTML="";return}d.classList.remove("hide");d.innerHTML='<img src="'+pendingImg.thumb+'"><span>发送后，AI 告诉你这是什么、怎么念</span><button id="imgX" aria-label="移除图片">✕</button>';$("imgX").onclick=function(){pendingImg=null;showPrev()}}
 $("imgBtn").onclick=function(){if(!busy)$("imgMenu").classList.toggle("hide")};$("mCam").onclick=function(){$("imgMenu").classList.add("hide");$("imgCam").click()};$("mPick").onclick=function(){$("imgMenu").classList.add("hide");$("imgIn").click()};
 function imgPicked(){var f=this.files&&this.files[0];this.value="";if(!f)return;imgPrep(f).then(function(r){pendingImg=r;showPrev()}).catch(function(){toast("这张图片读取失败，换一张试试",2200)})}
@@ -1594,6 +1599,9 @@ var _bk=$("bBack").onclick;$("bBack").onclick=function(){stopSh();_bk.apply(this
 t.onclick=function(){$("vmenu").innerHTML='<div class="vmgrab"></div>'+vmRow("m_col","默认收藏夹","")+vmRow("m_new","最近","")+vmRow("src","朗读语速",$("spd1").textContent)+vmRow("aud","后台播放速度",$("bgSpd").textContent);var a=$("vmenu").querySelectorAll(".vmr");["f_F","f_R","f_S","f_B"].forEach(function(k,i){a[i].dataset.k=k});$("vmask").classList.remove("hide")};
 var _o=$("vmenu").onclick;$("vmenu").onclick=function(e){var r=e.target.closest(".vmr"),k=r&&r.dataset.k;if(k&&k.indexOf("f_")===0){vmClose();if(k==="f_F")$("tF").click();else if(k==="f_R")$("tR").click();else $(k==="f_S"?"spd1":"bgSpd").click();return}_o.call(this,e)};
 })();
+var _ah6=aiHtml;aiHtml=function(r,md,mid){if(md!=="img"||!r||!Array.isArray(r.items)||!r.items.length)return _ah6(r,md,mid);
+var title=r.type==="chat"?"聊天记录里的英文":r.type==="text"?"图片里的文字":"图片里的东西";
+return '<div class="a oc" data-mid="'+esc(mid||"")+'"><div class="oc-note">本回答由 AI 生成，内容仅供参考，请仔细甄别。</div><h4>'+title+'</h4>'+r.items.filter(function(x){return x&&x.en}).map(function(x,i){return '<div class="mo">'+(x.who?'<small class="who">'+esc(x.who)+'</small>':'<small class="who">'+(i+1)+'</small>')+pill(x.en,x.zh||"")+'<div>'+(x.ipa?esc(x.ipa)+'　':'')+esc(x.zh||"")+'</div></div>'}).join("")+(r.tip?'<p class="oc-zh">'+esc(r.tip)+'</p>':'')+'</div>'};
 updTp();render();
 </script>
 </body>
