@@ -1464,19 +1464,19 @@ var _am=applyMode;applyMode=function(){_am();$("fsMode").textContent="🌐 "+$("
 $("fsMode").textContent="🌐 "+$("cMode").textContent;
 
 var _tr=trace;trace=function(mid,en){if(mid)return _tr(mid,en);var f=null;favs.forEach(function(x){if(!f&&x.en===en&&x.v)f=x});if(f)jumpFav(f.v);else toast("这句话没有保存来源（旧收藏没有记录）")};
-var P_IMG=BASE+`学生发来一张图片，想知道里面有什么、英文是什么、怎么念。先判断图片类型，再逐条列出：
-1. 聊天界面截图（type="chat"）：按从上到下的顺序，把聊天气泡里的每一条英文消息单独列为一项，en 逐字照抄原文（不改错、不合并、不遗漏），who 填“对方”或“我”（一般左侧气泡是对方，右侧是我），zh 是中文翻译。忽略时间、状态栏、按钮等界面文字。
-2. 以文字为主的图片，如菜单、标牌、包装、文档（type="text"）：把看到的英文逐行列出，en 照抄原文，zh 翻译；如果图里是中文，en 给出对应的英文说法。
-3. 实物照片（type="object"）：列出画面里主要的东西，最多 5 个，en 填英文名称（有品牌就带上，看不清的品牌不要编造），ipa 填音标，zh 填中文名。
-看不清的内容写进 tip，不要猜。只返回 JSON，en 字段放最前面：{"en":"聊天时填对方最后一条英文，否则填最主要那一项的英文","zh":"它的中文","type":"chat 或 text 或 object","items":[{"who":"","en":"","ipa":"","zh":""}],"tip":""}。聊天和文字类 ipa 留空，items 最多 20 条，翻译要简短。`;
+var P_IMG=BASE+`学生发来一张图片。像一个懂英语的朋友那样看图、讲清楚。先判断类型：
+A. 聊天截图（type="chat"）：重点是对方发的英文。对方（一般是左侧气泡）的每一条英文都要列出，从上到下，逐字照抄（拼写错误也照抄），不能漏；引用的回复小字也算内容但排在后面。我方（右侧）的英文最后列。items 每条 who 填“对方”或“我”，zh 用自然的中文翻译，有俚语或特别写法在 zh 后用括号说明。replies 给 2 条可以直接回复对方的口语英文。
+B. 实物或商品照片（type="object"）：title 写完整中文名（包括口味、款式），intro 用一两句中文说这是什么（品牌、口味、包装上看得清的规格），info 给 2-3 条有用信息（成分或用途、过敏等注意事项），items 列 3-5 个实用英文单词或短语（第一个是它完整的英文名称），带 ipa。纯数字和重量不要当作单词列出。
+C. 文字图片，如菜单、标牌、文档（type="text"）：逐行列出英文并翻译。
+学生如果附了问题（比如“她为什么这么说”“这是什么东西”），先在 answer 里根据图片内容用中文直接回答，图里看不出来的就说看不出来。看不清的不要猜。只返回 JSON，字段按这个顺序：{"en":"聊天填对方最后一条英文，其他填完整英文名称","zh":"它的中文","type":"chat/object/text","title":"","answer":"","intro":"","info":[],"items":[{"who":"","en":"","ipa":"","zh":""}],"replies":[{"en":"","zh":""}]}。用不到的字段留空。讲解简短，不要重复。`;
 var pendingImg=null;
 function imgPrep(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){function mk(mx){var k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c}var c1=mk(2200),c2=mk(200);URL.revokeObjectURL(u);c1.toBlob(function(b){b?res({blob:b,thumb:c2.toDataURL("image/jpeg",.55)}):rej()},"image/jpeg",.9)};im.onerror=function(){rej()};im.src=u})}
-function showPrev(){var d=$("imgPrev");if(!pendingImg){d.classList.add("hide");d.innerHTML="";return}d.classList.remove("hide");d.innerHTML='<img src="'+pendingImg.thumb+'"><span>发送后，AI 告诉你这是什么、怎么念</span><button id="imgX" aria-label="移除图片">✕</button>';$("imgX").onclick=function(){pendingImg=null;showPrev()}}
+function showPrev(){var d=$("imgPrev");if(!pendingImg){d.classList.add("hide");d.innerHTML="";return}d.classList.remove("hide");d.innerHTML='<img src="'+pendingImg.thumb+'"><span>发送后按这张图回答；可以接着追问，不需要就点 ✕</span><button id="imgX" aria-label="移除图片">✕</button>';$("imgX").onclick=function(){pendingImg=null;showPrev()}}
 $("imgBtn").onclick=function(){if(!busy)$("imgMenu").classList.toggle("hide")};$("mCam").onclick=function(){$("imgMenu").classList.add("hide");$("imgCam").click()};$("mPick").onclick=function(){$("imgMenu").classList.add("hide");$("imgIn").click()};
 function imgPicked(){var f=this.files&&this.files[0];this.value="";if(!f)return;imgPrep(f).then(function(r){pendingImg=r;showPrev()}).catch(function(){toast("这张图片读取失败，换一张试试",2200)})}
 $("imgIn").onchange=imgPicked;$("imgCam").onchange=imgPicked;
 function askImg(){if(busy||!pendingImg)return;var pi=pendingImg,q=$("q").value.trim();pendingImg=null;showPrev();$("q").value="";$("q").style.height="";var mid=String(Date.now());msgs.push({role:"u",t:q||"这是什么？怎么念？",mode:"img",id:mid,img:pi.thumb});busy=true;render();if(!sample){busy=false;msgs.push({role:"a",err:"当前环境无法使用 AI 功能。"});render();return}
-sample.json(P_IMG+(q?"\n\n学生补充说明："+q:""),{images:[pi.blob]}).then(function(r){msgs.push({role:"a",d:r,mode:"img",id:mid});if(r&&r.en){hist=hist.filter(function(x){return x.en!==r.en});hist.unshift({en:r.en,zh:r.zh||"",mid:mid});hist=hist.slice(0,50);sv("hist",hist);setTimeout(function(){say(r.en)},200)}}).catch(function(e){msgs.push({role:"a",err:e&&e.code==="not_granted"?"请先点右上角 ⚙️，填写 API Key。":"识别失败："+((e&&e.detail)||"请再试一次（需要支持看图的模型）")})}).then(function(){busy=false;var n=0,i;for(i=msgs.length-1;i>=0;i--){if(msgs[i].img){n++;if(n>20)delete msgs[i].img}}msgs=msgs.slice(-300);sv("msgs",msgs);render()})}
+sample.json(P_IMG+(q?"\n\n学生补充说明："+q:""),{images:[pi.blob]}).then(function(r){msgs.push({role:"a",d:r,mode:"img",id:mid});if(r&&r.en){hist=hist.filter(function(x){return x.en!==r.en});hist.unshift({en:r.en,zh:r.zh||"",mid:mid});hist=hist.slice(0,50);sv("hist",hist);setTimeout(function(){say(r.en)},200)}}).catch(function(e){msgs.push({role:"a",err:e&&e.code==="not_granted"?"请先点右上角 ⚙️，填写 API Key。":"识别失败："+((e&&e.detail)||"请再试一次（需要支持看图的模型）")})}).then(function(){busy=false;var n=0,i;for(i=msgs.length-1;i>=0;i--){if(msgs[i].img){n++;if(n>20)delete msgs[i].img}}msgs=msgs.slice(-300);sv("msgs",msgs);render();var last=msgs[msgs.length-1];if(last&&last.d&&!pendingImg){pendingImg=pi;showPrev()}})}
 var _ask=ask;ask=function(){if(pendingImg)askImg();else _ask()};
 $("send").onclick=function(){ask()};
 
@@ -1599,9 +1599,16 @@ var _bk=$("bBack").onclick;$("bBack").onclick=function(){stopSh();_bk.apply(this
 t.onclick=function(){$("vmenu").innerHTML='<div class="vmgrab"></div>'+vmRow("m_col","默认收藏夹","")+vmRow("m_new","最近","")+vmRow("src","朗读语速",$("spd1").textContent)+vmRow("aud","后台播放速度",$("bgSpd").textContent);var a=$("vmenu").querySelectorAll(".vmr");["f_F","f_R","f_S","f_B"].forEach(function(k,i){a[i].dataset.k=k});$("vmask").classList.remove("hide")};
 var _o=$("vmenu").onclick;$("vmenu").onclick=function(e){var r=e.target.closest(".vmr"),k=r&&r.dataset.k;if(k&&k.indexOf("f_")===0){vmClose();if(k==="f_F")$("tF").click();else if(k==="f_R")$("tR").click();else $(k==="f_S"?"spd1":"bgSpd").click();return}_o.call(this,e)};
 })();
-var _ah6=aiHtml;aiHtml=function(r,md,mid){if(md!=="img"||!r||!Array.isArray(r.items)||!r.items.length)return _ah6(r,md,mid);
-var title=r.type==="chat"?"聊天记录里的英文":r.type==="text"?"图片里的文字":"图片里的东西";
-return '<div class="a oc" data-mid="'+esc(mid||"")+'"><div class="oc-note">本回答由 AI 生成，内容仅供参考，请仔细甄别。</div><h4>'+title+'</h4>'+r.items.filter(function(x){return x&&x.en}).map(function(x,i){return '<div class="mo">'+(x.who?'<small class="who">'+esc(x.who)+'</small>':'<small class="who">'+(i+1)+'</small>')+pill(x.en,x.zh||"")+'<div>'+(x.ipa?esc(x.ipa)+'　':'')+esc(x.zh||"")+'</div></div>'}).join("")+(r.tip?'<p class="oc-zh">'+esc(r.tip)+'</p>':'')+'</div>'};
+var _ah6=aiHtml;aiHtml=function(r,md,mid){if(md!=="img"||!r||!Array.isArray(r.items)||!(r.items.length||r.answer))return _ah6(r,md,mid);
+var str=function(x){return x?String(x):""},h='<div class="a oc" data-mid="'+esc(mid||"")+'"><div class="oc-note">本回答由 AI 生成，内容仅供参考，请仔细甄别。</div>';
+if(r.answer)h+='<p>'+esc(str(r.answer))+'</p>';
+h+='<h4>'+esc(str(r.title)||(r.type==="chat"?"对方说了什么":r.type==="text"?"图片里的文字":"图片里的东西"))+'</h4>';
+if(r.intro)h+='<p>'+esc(str(r.intro))+'</p>';
+if(Array.isArray(r.info)&&r.info.length)h+='<ul>'+r.info.map(function(x){return '<li>'+esc(str(x))+'</li>'}).join("")+'</ul>';
+if(r.type==="object"&&r.items.length)h+='<h4>英文词汇</h4>';
+h+=r.items.filter(function(x){return x&&x.en}).map(function(x,i){return '<div class="mo"><small class="who">'+esc(str(x.who)||String(i+1))+'</small>'+pill(str(x.en),str(x.zh))+'<div>'+(x.ipa?esc(str(x.ipa))+'　':'')+esc(str(x.zh))+'</div></div>'}).join("");
+if(Array.isArray(r.replies)&&r.replies.length)h+='<h4>可以回</h4>'+r.replies.filter(function(x){return x&&x.en}).map(function(x){return '<div class="mo">'+pill(str(x.en),str(x.zh))+'<div>'+esc(str(x.zh))+'</div></div>'}).join("");
+return h+'</div>'};
 updTp();render();
 </script>
 </body>
